@@ -10,15 +10,17 @@
 
 ![A walled colony with the landing ship, the big dome and the Academy](screenshot.jpg)
 
-- Start with six humanoids, two cargo rovers and a scanning drone that finds deposits hidden under the sand
+- Start with six humanoids, two cargo rovers and a survey drone. It scouts the whole map by itself; beyond radio range you only see its finds once it is back
+- Send a Volt to a distant deposit: it unfolds its solar wings, brings radio and power for a drill rig, and big Haulers carry the ore home
 - Keep the lights on: solar arrays, wind turbines that come alive in dust storms, fission and, much later, fusion
 - Queue robots and plan buildings before the material is there; it counts once it reaches the storage yard
+- Rovers feed the steel works and factories and carry the goods to the storage yard; hoses bring air, water and food straight to the domes
 - Make the fuel for the flight home from ice and Martian air, and bring the first crew safely to the dome
 - Lead by hand or by autopilot: a robot you send somewhere stays under your command, all others find work by themselves
-- Ring the base with a shield wall against wind, cold and the native Kessh. Beware of the sandworms
+- Ring the base with a shield wall against wind, cold and the native Kessh. Later, Talon jet drones chase off raids within seconds. Beware of the sandworms
 - Grow through six levels from an outpost to a free city, from peaceful to hard
 
-**Early version (0.3):** the game is playable from start to finish, but balance and phone performance are still being tuned.
+**Early version (0.4):** the game is playable from start to finish, but balance and phone performance are still being tuned.
 
 **Install it as an app:** on a Mac, open the page in Safari and choose File > Add to Dock. On an iPhone, tap Share > Add to Home Screen. After the first visit it also runs offline.
 
