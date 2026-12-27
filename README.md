@@ -6,7 +6,7 @@
 
 **Play:** https://mxffld.github.io/solzero/
 
-**Made for Mac and iPhone.** Big strategy games rarely come to either, so this one is designed for both from the start: touch controls with a selection frame on the phone, mouse and keyboard on the Mac, nothing to download. It runs in any other modern browser too.
+**Made for Mac and iPhone, plays in any modern browser.** Big strategy games rarely come to Apple devices, so this one is designed for them from the start: touch controls with a selection frame on the phone, mouse and keyboard on the Mac. Add it to your Dock or Home Screen and it opens like an app, or just play it in the browser, on a PC or tablet too.
 
 ![A walled colony with the landing ship, the big dome and the Academy](screenshot.jpg)
 
