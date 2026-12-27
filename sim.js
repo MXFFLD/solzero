@@ -1,0 +1,430 @@
+/* Sol Zero – Spiellogik. Läuft ohne Browser, damit ganze Partien automatisch getestet werden können. */
+export const S = 320, HN = 257, HS = S / (HN - 1), N = 128, C = S / N, HZ = 10, DT = 1 / HZ;
+export const SOL = 270, DAYF = .64; // Länge eines Sols in Sekunden, Anteil des Tages
+export const RES = ['metal', 'silicon', 'water', 'rare'];
+export const hyp = Math.hypot, clamp = (v, a, b) => v < a ? a : v > b ? b : v, lerp = (a, b, t) => a + (b - a) * t, sstep = (a, b, x) => { x = clamp((x - a) / (b - a), 0, 1); return x * x * (3 - 2 * x); };
+
+/* ---------- Daten ---------- */
+export const BLD = {
+  lander: { n: 'Lander', d: 'Your ship and the seat of the AI. Its fusion reactor always runs, but it cannot carry a whole colony. If the ship falls, the mission is over.', hp: 1600, r: 4.6, link: 22, gen: 12, sig: 64, cpu: 12, cap: 260, vis: 34, drop: 1, chg: 1, light: 20 },
+  solar: { n: 'Solar array', d: 'Free power while the sun is up. Dust storms choke it.', c: { metal: 35, silicon: 30 }, t: 10, hp: 160, r: 3, link: 15, sun: 11, vis: 10, cat: 'Power' },
+  wind: { n: 'Wind turbine', d: 'Works day and night. Roars in a storm. The masts hum, and the hum carries.', c: { metal: 60, silicon: 15 }, t: 13, hp: 180, r: 1.7, link: 15, wind: 7, vis: 12, noise: 1, cat: 'Power' },
+  battery: { n: 'Battery bank', d: 'Stores 320 units. Fill it by day, live on it by night.', c: { metal: 45, silicon: 30 }, t: 10, hp: 200, r: 2.2, link: 15, cap: 320, vis: 9, light: 6, cat: 'Power' },
+  reactor: { n: 'Fission reactor', d: 'Steady, massive output in any weather.', c: { metal: 240, silicon: 120, rare: 60 }, t: 45, hp: 500, r: 3.6, link: 18, gen: 48, vis: 12, light: 9, noise: 1, req: 'fission', cat: 'Power' },
+  fusion: { n: 'Fusion reactor', d: 'A star in a bottle, with a core sent from Earth. The colony never runs dry again.', c: { metal: 400, silicon: 300, rare: 120 }, t: 60, hp: 900, r: 5, link: 24, gen: 170, vis: 16, light: 16, req: 'fusion', cat: 'Power' },
+  depot: { n: 'Depot', d: 'Robots unload and recharge here. Build it next to a distant deposit.', c: { metal: 70, silicon: 10 }, t: 14, hp: 420, r: 3.2, link: 18, use: .5, drop: 1, chg: 1, vis: 18, light: 13, cat: 'Industry' },
+  drill: { n: 'Drill rig', d: 'Digs by itself as long as it has power. Fills a bin that rovers haul away. A depot right beside it takes the ore directly.', c: { metal: 90, silicon: 25 }, t: 18, hp: 320, r: 2.6, link: 15, use: 4, vis: 12, light: 8, noise: 3, cat: 'Industry' },
+  works: { n: 'Machine works', d: 'Builds new robots. The heart of the colony.', c: { metal: 130, silicon: 60 }, t: 26, hp: 700, r: 4.8, link: 18, use: .6, chg: 1, vis: 18, light: 16, noise: 1, cat: 'Industry' },
+  data: { n: 'Data center', d: 'The AI steers every single movement. One center adds computing power for 14 more machines.', c: { metal: 80, silicon: 110 }, t: 24, hp: 340, r: 3.4, link: 16, use: 6, cpu: 14, vis: 10, light: 9, req: '@works', cat: 'Network' },
+  relay: { n: 'Signal relay', d: 'Amplifies the signal of the AI. Runs on its own small panel, far from the grid. Robots without signal come back by themselves.', c: { metal: 30, silicon: 25 }, t: 9, hp: 140, r: 1.2, link: 12, gen: .4, use: .4, sig: 60, vis: 18, light: 5, cat: 'Network' },
+  lab: { n: 'Robotics lab', d: 'Research better cells, tools, optics and the big machines.', c: { metal: 120, silicon: 110 }, t: 26, hp: 420, r: 3.6, link: 16, use: .6, vis: 14, light: 11, req: '@works', cat: 'Industry' },
+  mast: { n: 'Light mast', d: 'Carries the power grid a long way and floods the ground with light. The Kessh are slow and weak in the light.', c: { metal: 20, silicon: 8 }, t: 5, hp: 110, r: .9, link: 30, use: .5, vis: 20, light: 24, cat: 'Network' },
+  turret: { n: 'Sentry turret', d: 'Automatic laser. Every shot draws on the grid.', c: { metal: 65, silicon: 40 }, t: 14, hp: 380, r: 1.6, link: 15, use: .5, vis: 23, light: 7, dmg: 13, rng: 19, cd: .7, shot: 3, cat: 'Defense' },
+  dish: { n: 'Earth antenna', d: 'Opens the link to Earth. Then you can ask for supply pods and, in the end, call the crew.', c: { metal: 160, silicon: 140, rare: 15 }, t: 32, hp: 360, r: 3.4, link: 16, use: 3, sig: 80, vis: 16, light: 8, req: '@works', cat: 'Network' },
+  oxygen: { n: 'Oxygen plant', d: 'Splits water into breathable air for the crew.', c: { metal: 110, silicon: 60 }, t: 24, hp: 380, r: 3.2, link: 16, use: 5, vis: 12, light: 9, req: '@works', cat: 'Colony' },
+  green: { n: 'Greenhouse', d: 'Grows food. Needs power for warmth and light, and some water.', c: { metal: 90, silicon: 90, water: 40 }, t: 26, hp: 300, r: 3.9, link: 16, use: 4, vis: 12, light: 12, req: '@works', cat: 'Colony' },
+  dome: { n: 'Habitat dome', d: 'A home for three people. The crew needs two.', c: { metal: 150, silicon: 130, water: 30 }, t: 36, hp: 500, r: 5.2, link: 18, use: 2, vis: 14, light: 15, req: '@works', cat: 'Colony' },
+  pad: { n: 'Landing pad', d: 'Where the first people will set foot on Mars.', c: { metal: 180, silicon: 40 }, t: 30, hp: 900, r: 6.2, link: 18, use: .5, vis: 14, light: 14, req: '@works', flat: 1, cat: 'Colony' },
+  port: { n: 'Rocket base', d: 'Makes fuel from water and flies cargo to Earth and back. The way to a lasting exchange between two worlds.', c: { metal: 320, silicon: 180, rare: 40 }, t: 50, hp: 800, r: 5.6, link: 20, use: 5, vis: 18, light: 17, req: 'rocketry', cat: 'Colony' },
+  hive: { n: 'Kessh spire', d: 'Heart of the Kessh. They sing to the ground, and the ground answers.', hp: 2200, r: 5.4, foe: 1, vis: 0 },
+  nest: { n: 'Kessh nest', d: 'A young colony. It breeds fighters without a single watt.', hp: 800, r: 3.4, foe: 1, vis: 0 },
+};
+export const UNIT = {
+  mule: { n: 'Mule', d: 'Worker. Digs, builds and repairs.', c: { metal: 45, silicon: 25 }, t: 14, hp: 90, v: 5.2, r: 1, e: 100, vis: 15, carry: 10 },
+  rover: { n: 'Rover', d: 'Six wheels and a big cargo bed. Hauls 60 units from the drill rigs, six times a Mule.', c: { metal: 60, silicon: 35 }, t: 15, hp: 150, v: 7.6, r: 1.35, e: 200, vis: 18, carry: 60 },
+  sentinel: { n: 'Sentinel', d: 'Laser walker. Holds the line as long as its cells last.', c: { metal: 75, silicon: 40 }, t: 18, hp: 190, v: 5, r: 1.15, e: 140, vis: 20, dmg: 13, rng: 14, cd: .8, shot: .9 },
+  volt: { n: 'Volt', d: 'Rolling battery. Recharges and patches up every robot around it.', c: { metal: 90, silicon: 70 }, t: 20, hp: 200, v: 4.8, r: 1.4, e: 600, vis: 14, aura: 11 },
+  lark: { n: 'Skylark', d: 'Small survey drone. Flies over cliffs, scans the ground and brings back rock samples.', c: { metal: 25, silicon: 40 }, t: 11, hp: 55, v: 11, r: .8, e: 190, vis: 25, fly: 1 },
+  titan: { n: 'Titan', d: 'Heavy walker with twin cannons. Cracks a spire open.', c: { metal: 260, silicon: 130, rare: 30 }, t: 42, hp: 950, v: 3.4, r: 2.1, e: 260, vis: 20, dmg: 60, rng: 17, cd: 1.7, shot: 2.6, splash: 3.4, req: 'robotics' },
+  skitter: { n: 'Skitter', d: 'Quick and many.', hp: 55, v: 7, r: .85, vis: 16, dmg: 7, rng: 1.6, cd: .7, foe: 1 },
+  slinger: { n: 'Slinger', d: 'Throws splinters of volcanic glass.', hp: 48, v: 5.4, r: .8, vis: 18, dmg: 9, rng: 12, cd: 1.5, foe: 1 },
+  brute: { n: 'Shellback', d: 'A living ram.', hp: 520, v: 3.3, r: 1.9, vis: 16, dmg: 46, rng: 2.4, cd: 1.6, foe: 1 },
+};
+export const TECH = {
+  cells: { n: 'Dense cells', d: 'Robots run 60 percent longer on one charge.', c: { metal: 60, silicon: 90 }, t: 40 },
+  tools: { n: 'Diamond tools', d: 'Digging by robots and rigs is 40 percent faster.', c: { metal: 110, silicon: 70, samples: 1 }, t: 45 },
+  robotics: { n: 'Heavy robotics', d: 'Unlocks the Titan, the heavy walker.', c: { metal: 150, silicon: 120, samples: 2 }, t: 60 },
+  optics: { n: 'Focused optics', d: 'All lasers hit 35 percent harder.', c: { metal: 90, silicon: 130, samples: 1 }, t: 50 },
+  dampers: { n: 'Quiet running', d: 'Machines make half the noise. The Kessh hear you later.', c: { metal: 100, silicon: 60 }, t: 40 },
+  coating: { n: 'Dust-proof panels', d: 'Solar gives 25 percent more and keeps half its output in a storm.', c: { metal: 60, silicon: 140 }, t: 45 },
+  rocketry: { n: 'Rocketry', d: 'Unlocks the rocket base.', c: { metal: 160, silicon: 160, rare: 20, samples: 2 }, t: 60 },
+  fission: { n: 'Fission', d: 'Unlocks the reactor.', c: { metal: 120, silicon: 120, samples: 3 }, t: 60 },
+};
+export const DIFF = {
+  peaceful: { n: 'Peaceful', d: 'The Kessh only defend their own ground. Build in peace.', hear: 1e12, raid: 0, grow: 0, hp: .8, guard: .6 },
+  easy: { n: 'Easy', d: 'They take a long time to find you, and come in small numbers.', hear: 4200, raid: 3, grow: 1.3, hp: .85, guard: .8 },
+  medium: { n: 'Medium', d: 'Noise draws them. From the first raid on, every night counts.', hear: 2300, raid: 4, grow: 2.4, hp: 1, guard: 1 },
+  hard: { n: 'Hard', d: 'They hear you early and they do not come alone.', hear: 1100, raid: 6, grow: 3.8, hp: 1.12, guard: 1.3 },
+};
+export const CPU = { mule: 1, rover: 1, lark: 1, sentinel: 1.5, volt: 1, titan: 4, turret: .5, drill: 1, works: 1, lab: 1 };
+export const PACK = { goods: ['Materials', '+400 metal, +350 silicon'], robots: ['Robots', '2 Sentinels, 2 Rovers'], cores: ['Computer cores', 'Ship computer +10'] };
+export const DEP = { metal: 'Iron field', silicon: 'Silica field', water: 'Buried ice', rare: 'Rare earths' };
+const SITES = [
+  ['Wreck of a survey probe', 'Somebody was here before you. Its plates are still good metal.', { metal: 120 }],
+  ['Crashed supply pod', 'It missed its target by decades. The seals held.', { metal: 70, silicon: 90 }],
+  ['Meteorite field', 'Fused glass and heavy metals, lying in the open.', { rare: 22 }],
+  ['Frozen spring', 'Clear ice in the shadow of a rock.', { water: 110 }],
+  ['Carved stones', 'Rows of spirals. The Kessh count something here. Between the stones lies ore.', { rare: 26 }],
+  ['Silent rover', 'Its last log: “Dust on the panels. Good night.” You take over its cells.', { silicon: 130 }],
+  ['Lava tube', 'A cave the size of a cathedral. The walls glitter.', { silicon: 60, rare: 14 }],
+];
+
+/* ---------- Rauschen ---------- */
+const hash = (x, y, s) => { let h = Math.imul(x, 374761393) + Math.imul(y, 668265263) + Math.imul(s, 1274126177) | 0; h = Math.imul(h ^ h >>> 13, 1274126177); return ((h ^ h >>> 16) >>> 0) / 4294967296; };
+export function vnoise(x, y, s) { const i = Math.floor(x), j = Math.floor(y); let u = x - i, v = y - j; u = u * u * (3 - 2 * u); v = v * v * (3 - 2 * v); return lerp(lerp(hash(i, j, s), hash(i + 1, j, s), u), lerp(hash(i, j + 1, s), hash(i + 1, j + 1, s), u), v) * 2 - 1; }
+export function fbm(x, y, s, o = 4) { let a = .5, r = 0, n = 0; for (let i = 0; i < o; i++) { r += vnoise(x, y, s + i * 17) * a; n += a; a *= .5; x = x * 2.03 + 11.7; y = y * 2.03 - 5.3; } return r / n; }
+export let G = null, T = null;
+const rnd = () => { G.rs = G.rs + 0x6D2B79F5 | 0; let t = Math.imul(G.rs ^ G.rs >>> 15, 1 | G.rs); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
+const rr = (a, b) => a + rnd() * (b - a);
+
+/* ---------- Gelände ---------- */
+export const START0 = [66, 254], HIVE0 = [254, 64];
+function makeHeights(seed) {
+  const H = new Float32Array(HN * HN), fx = hash(1, 2, seed) > .5, fz = hash(3, 4, seed) > .5, s = seed & 0xffff, cr = [];
+  for (let i = 0; i < 40 && cr.length < 9; i++) { const x = 30 + hash(i, 7, s) * 260, z = 30 + hash(i, 8, s) * 260, r = 9 + hash(i, 9, s) ** 2 * 20; if (hyp(x - START0[0], z - START0[1]) < r + 44 || hyp(x - HIVE0[0], z - HIVE0[1]) < r + 26 || cr.some(c => hyp(c[0] - x, c[1] - z) < c[2] + r + 4)) continue; cr.push([x, z, r]); }
+  const p1 = -62 + hash(5, 5, s) * 30, p2 = 48 + hash(6, 5, s) * 34, flat = (x, z, X, Z, r0, r1) => 1 - sstep(r0, r1, hyp(x - X, z - Z) + vnoise(x / 9, z / 9, s + 5) * 5);
+  const base = (x, z) => fbm(x / 95, z / 95, s, 3) * 11 + fbm(x / 30, z / 30, s + 3, 3) * 2.4;
+  const hS = base(...START0) + 1, hH = base(...HIVE0) + 3;
+  for (let j = 0; j < HN; j++) for (let i = 0; i < HN; i++) {
+    let x = i * HS, z = j * HS; if (fx) x = S - x; if (fz) z = S - z;
+    let h = base(x, z); const m = fbm(x / 58 + 31, z / 58, s + 9, 3) + vnoise(x / 11, z / 11, s + 4) * .045;
+    h += sstep(.2, .255, m) * 8.5 + sstep(.4, .45, m) * 7;
+    for (const c of cr) { const d = hyp(x - c[0], z - c[1]) / c[2]; if (d < 1.7) h += d < 1 ? c[2] * (-.26 + .36 * d ** 3.2) : c[2] * .1 * (1 - sstep(1, 1.7, d)); }
+    // Canyon quer über die Karte, mit zwei Landbrücken
+    const al = (x + z - S) / Math.SQRT2, ac = (x - z) / Math.SQRT2 + fbm(al / 46, 3.3, s + 21, 3) * 30, w = 9 + vnoise(al / 18, 7, s) * 3, ps = Math.max(1 - sstep(7, 13, Math.abs(al - p1)), 1 - sstep(7, 13, Math.abs(al - p2)));
+    const cut = 1 - sstep(w * .62, w, Math.abs(ac)), lip = 1 - sstep(w, w + 9, Math.abs(ac)); h -= cut * (1 - ps) * (15 + vnoise(x / 7, z / 7, s) * 1.5); h += lip * (1 - cut) * 1.4;
+    if (ps > 0) h = lerp(h, base(x, z) * .8, ps * lip);
+    const a = flat(x, z, ...START0, 24, 42); h = lerp(h, hS + vnoise(x / 13, z / 13, s) * .35, a); const b = flat(x, z, ...HIVE0, 15, 30); h = lerp(h, hH + vnoise(x / 8, z / 8, s) * .6, b);
+    const e = Math.min(x, z, S - x, S - z); if (e < 17) h += (1 - sstep(3, 17, e)) * (15 + fbm(x / 15, z / 15, s + 40, 3) * 9);
+    H[j * HN + i] = h;
+  }
+  const f = p => [fx ? S - p[0] : p[0], fz ? S - p[1] : p[1]]; return { H, st: f(START0), hv: f(HIVE0) };
+}
+export function hAt(x, z) { x = clamp(x / HS, 0, HN - 1.001); z = clamp(z / HS, 0, HN - 1.001); const i = x | 0, j = z | 0, u = x - i, v = z - j, o = j * HN + i, H = T.H; return lerp(lerp(H[o], H[o + 1], u), lerp(H[o + HN], H[o + HN + 1], u), v); }
+const ci = (x, z) => clamp(z / C | 0, 0, N - 1) * N + clamp(x / C | 0, 0, N - 1), cx = i => (i % N + .5) * C, cz = i => ((i / N | 0) + .5) * C;
+function slopeCell(i, j) { const a = T.H, o = j * 2 * HN + i * 2, q = [a[o], a[o + 2], a[o + 2 * HN], a[o + 2 * HN + 2]]; return (Math.max(...q) - Math.min(...q)) / C; }
+function passMap() { for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) T.pass[j * N + i] = i < 3 || j < 3 || i > N - 4 || j > N - 4 ? 0 : slopeCell(i, j) < .82 ? 1 : 0; }
+function flatten(x, z, r) { const h = hAt(x, z), R = r + 3.2, a = Math.max(0, (x - R) / HS | 0), b = Math.min(HN - 1, Math.ceil((x + R) / HS)), c = Math.max(0, (z - R) / HS | 0), d = Math.min(HN - 1, Math.ceil((z + R) / HS)); for (let j = c; j <= d; j++) for (let i = a; i <= b; i++) { const q = 1 - sstep(r + .4, R, hyp(i * HS - x, j * HS - z)); if (q > 0) T.H[j * HN + i] = lerp(T.H[j * HN + i], h, q); } T.dirty.push([a, c, b, d]); }
+
+/* ---------- Partie anlegen ---------- */
+function rebuild(full) { // flüchtige Daten aus dem Spielstand ableiten
+  const m = makeHeights(G.seed); T = { H: m.H, st: m.st, hv: m.hv, pass: new Uint8Array(N * N), blk: new Int32Array(N * N), reach: new Uint8Array(N * N), vis: new Uint8Array(N * N), seen: new Uint8Array(N * N), fields: new Map(), fver: 1, budget: 0, dirty: [], ev: [], by: new Map(), comps: [], cables: [], emit: [], hash: new Map(), lit: new Float32Array(N * N), msg: [] };
+  passMap(); if (full) for (const f of G.flats) flatten(...f); T.dirty = [{ all: 1 }];
+}
+function flood() { const q = [ci(...T.st)]; T.reach.fill(0); T.reach[q[0]] = 1; for (let h = 0; h < q.length; h++) { const c = q[h]; for (const d of [1, -1, N, -N]) { const n = c + d; if (T.pass[n] && !T.reach[n]) { T.reach[n] = 1; q.push(n); } } } return q.length; }
+const free = (x, z, r) => { for (let a = 0; a < 8; a++) if (!T.pass[ci(x + Math.cos(a * .785) * r, z + Math.sin(a * .785) * r)]) return false; return !!T.reach[ci(x, z)]; };
+export function newGame(diff = 'easy', seed = Math.random() * 1e9 | 0) {
+  for (let tr = 0; ; tr++) {
+    G = { v: 1, seed: seed + tr * 101, rs: seed ^ 0x5bd1e995, diff, t: 0, id: 1, u: [], b: [], dep: [], site: [], spot: [], flats: [], stock: { metal: 110, silicon: 90, water: 0, rare: 0, samples: 0 }, o2: 0, food: 0, tech: {}, opt: { auto: true, guard: true, survey: true }, storm: null, nstorm: SOL * rr0(seed, 1.35, 1.8), k: { hear: 0, found: 0, scoutT: 0, raid: 0, nd: 0, seenBy: 0 }, call: null, pod: null, podT: 0, won: 0, lost: 0, stat: { built: 0, kills: 0, lost: 0, mined: 0, dist: 0, scans: 0 }, met: 0, wind: .6, meteor: SOL * 2.3, alarm: null };
+    rebuild(false); if (flood() < N * N * .38) continue;
+    const [hx, hz] = T.hv; if (!T.reach[ci(hx, hz)]) continue;
+    if (populate()) break;
+  }
+  network(); vision(); return G;
+}
+const rr0 = (s, a, b) => a + hash(s, 77, 5) * (b - a);
+function populate() {
+  const [sx, sz] = T.st, [hx, hz] = T.hv, pl = [];
+  const put = (r0, r1, X, Z, gap, rad = 3.4, own = 0) => { for (let i = 0; i < 700; i++) { const a = rr(0, 6.283), d = rr(r0, r1), x = X + Math.cos(a) * d, z = Z + Math.sin(a) * d; if (x < 16 || z < 16 || x > S - 16 || z > S - 16 || !free(x, z, rad)) continue; if (own && (x - sx) * (hx - sx) + (z - sz) * (hz - sz) > own * ((hx - sx) ** 2 + (hz - sz) ** 2)) continue; if (pl.some(p => hyp(p[0] - x, p[1] - z) < gap)) continue; pl.push([x, z]); return [x, z]; } return null; };
+  pl.push([sx, sz], [hx, hz]);
+  const D = (k, n, p) => { if (!p) return false; G.dep.push({ id: G.id++, k, x: p[0], z: p[1], n, n0: n, r: 2.6 }); return true; };
+  let ok = D('metal', 2600, put(19, 27, sx, sz, 13)) && D('silicon', 2400, put(19, 28, sx, sz, 13)) && D('metal', 3000, put(34, 58, sx, sz, 13)) && D('silicon', 2800, put(34, 62, sx, sz, 13)) && D('water', 2400, put(32, 50, sx, sz, 13)) && D('water', 3200, put(60, 110, sx, sz, 13)) && D('rare', 260, put(62, 100, sx, sz, 14, 3.4, .42)); if (!ok) return false;
+  D('rare', 900, put(26, 46, hx, hz, 14)); D('rare', 700, put(50, 130, S / 2, S / 2, 14)); D('metal', 4000, put(0, 120, S / 2, S / 2, 14)); D('silicon', 4000, put(0, 120, S / 2, S / 2, 14)); D('metal', 4000, put(30, 70, hx, hz, 14)); D('water', 4000, put(20, 120, S / 2, S / 2, 14));
+  mk('lander', sx, sz, 1);
+  mk('hive', hx, hz, 1);
+  for (let i = 0; i < 3; i++) { let p = null; for (let q = 0; q < 60 && !p; q++) { const c = put(0, 130, S / 2, S / 2, 20, 4.5); if (c) { if (hyp(c[0] - sx, c[1] - sz) > 118) p = c; else pl.pop(); } } if (p) mk('nest', p[0], p[1], 1); }
+  SITES.forEach((q, i) => { const p = i < 2 ? put(38, 80, sx, sz, 10, 2.5) : put(20, 145, S / 2, S / 2, 10, 2.5); if (p) G.site.push({ i, x: p[0], z: p[1], got: 0, a: rr(0, 6.28) }); });
+  const KD = ['metal', 'silicon', 'water', 'rare', 'rare', 'water'];
+  for (let i = 0; i < 16; i++) { const p = i < 5 ? put(i ? 34 : 22, 40 + i * 12, sx, sz, 11, 2.5) : put(15, 150, S / 2, S / 2, 12, 2.5); if (p) G.spot.push({ x: p[0], z: p[1], i, dep: i % 2 ? KD[(i >> 1) % 6] : 0, done: 0 }); }
+  const lk = mkU('lark', sx - 9, sz + 4); lk.a = 0;
+  for (let i = 0; i < 5; i++) { const a = i * 1.256 + .5; mkU('mule', sx + Math.cos(a) * 8, sz + Math.sin(a) * 8); } mkU('rover', sx + 9.5, sz - 3);
+  const g = DIFF[G.diff].guard; for (const b of G.b) if (BLD[b.k].foe) for (let i = 0, n = Math.round((b.k === 'hive' ? 11 : 5) * g); i < n; i++) guard(b, i % 4 === 3 ? 'slinger' : i === 8 ? 'brute' : 'skitter');
+  return true;
+}
+function guard(b, k) { const a = rr(0, 6.28), d = BLD[b.k].r + rr(2, 8), u = mkU(k, b.x + Math.cos(a) * d, b.z + Math.sin(a) * d); u.home = b.id; u.st = 'guard'; u.hx = u.x; u.hz = u.z; return u; }
+function mk(k, x, z, done = 0) { const D = BLD[k], b = { id: G.id++, k, x, z, a: 0, hp: done ? D.hp * (D.foe ? DIFF[G.diff].hp : 1) : D.hp * .15, done, on: 1, f: 1 }; if (D.cap) b.ch = k === 'lander' ? .55 : 0; if (k === 'works') b.qu = []; if (D.foe) b.brood = 0; G.flats.push([x, z, D.r]); flatten(x, z, D.r); G.b.push(b); T.by.set(b.id, b); block(); return b; }
+function mkU(k, x, z) { const D = UNIT[k], u = { id: G.id++, k, x, z, px: x, pz: z, a: rr(0, 6.28), hp: D.hp * (D.foe ? DIFF[G.diff].hp : 1), o: D.foe ? 1 : 0 }; if (D.e) u.e = D.e * eMul(); if (!D.foe) { u.hx = x; u.hz = z; } G.u.push(u); T.by.set(u.id, u); return u; }
+export const byId = i => T.by.get(i), eMul = () => G.tech.cells ? 1.6 : 1, eMax = u => UNIT[u.k].e * eMul(), hpMax = o => (UNIT[o.k] || BLD[o.k]).hp * ((UNIT[o.k] || BLD[o.k]).foe ? DIFF[G.diff].hp : 1);
+function block() { T.blk.fill(0); for (const b of G.b) { const r = BLD[b.k].r; if (BLD[b.k].flat) continue; for (let j = Math.floor((b.z - r) / C); j <= (b.z + r) / C; j++) for (let i = Math.floor((b.x - r) / C); i <= (b.x + r) / C; i++) if (i >= 0 && j >= 0 && i < N && j < N && hyp((i + .5) * C - b.x, (j + .5) * C - b.z) < r + .3) T.blk[j * N + i] = b.id; } for (const b of G.b) if (b.k === 'drill') b.dir = G.b.some(q => BLD[q.k].drop && q.done >= 1 && hyp(q.x - b.x, q.z - b.z) < 12.5) ? 1 : 0; T.fver++; lights(); }
+function lights() { T.lit.fill(0); for (const b of G.b) { const L = BLD[b.k].light; if (!L || b.done < 1) continue; const p = b.on ? 1 : 0; for (let j = Math.max(0, (b.z - L) / C | 0); j <= Math.min(N - 1, (b.z + L) / C); j++) for (let i = Math.max(0, (b.x - L) / C | 0); i <= Math.min(N - 1, (b.x + L) / C); i++) { const d = hyp((i + .5) * C - b.x, (j + .5) * C - b.z) / L; if (d < 1) T.lit[j * N + i] = Math.max(T.lit[j * N + i], (1 - d * d) * p); } } T.litv = (T.litv || 0) + 1; }
+export function save() { const s = T.seen; let r = '', i = 0; while (i < s.length) { let n = 1; while (i + n < s.length && s[i + n] === s[i] && n < 9999) n++; r += (s[i] ? 'a' : 'b') + n; i += n; } return JSON.stringify({ ...G, seen: r, savedAt: Date.now() }); }
+export function load(str) { const o = JSON.parse(str); if (o.v !== 1) throw 0; const seen = o.seen; delete o.seen; G = o; rebuild(true); let i = 0; for (const m of seen.matchAll(/([ab])(\d+)/g)) { if (m[1] === 'a') T.seen.fill(1, i, i + +m[2]); i += +m[2]; } for (const b of G.b) T.by.set(b.id, b); for (const u of G.u) { T.by.set(u.id, u); u.px = u.x; u.pz = u.z; } flood(); block(); network(); vision(); return G; }
+
+/* ---------- Zeit, Sonne, Wetter ---------- */
+export const phase = (t = G.t) => (t / SOL + .1) % 1, solNo = (t = G.t) => Math.floor(t / SOL + .1);
+export const sunEl = (t = G.t) => { const p = phase(t); return p < DAYF ? Math.sin(Math.PI * p / DAYF) : -Math.sin(Math.PI * (p - DAYF) / (1 - DAYF)); };
+export const storming = () => G.storm && G.t > G.storm.a && G.t < G.storm.b ? Math.min(1, (G.t - G.storm.a) / 8, (G.storm.b - G.t) / 8) : 0;
+export const solarF = () => { const s = Math.max(0, sunEl()) ** .6, w = storming(); return s * (1 - w * (G.tech.coating ? .5 : .85)) * (G.tech.coating ? 1.25 : 1); };
+export const dark = () => Math.max(sstep(.12, -.12, 0) * 0, clamp(.5 - sunEl() * 4, 0, 1), storming() * .7);
+export function say(txt, x, z, lv = 0) { T.msg.push({ txt, x, z, lv, t: G.t }); }
+const ev = (k, o) => { if (T.ev.length < 600) T.ev.push({ k, ...o }); };
+
+/* ---------- Wegsuche: ein Richtungsfeld je Ziel ---------- */
+const NB = [[1, 0, 10], [-1, 0, 10], [0, 1, 10], [0, -1, 10], [1, 1, 14], [1, -1, 14], [-1, 1, 14], [-1, -1, 14]].map(([a, b, c]) => [a, b, c, b * N + a]), BK = Array.from({ length: 64 }, () => []);
+function field(c, bid) {
+  let f = T.fields.get(c); if (f && f.ver === T.fver) { T.fields.delete(c); T.fields.set(c, f); return f; } if (T.budget <= 0) return f || null; T.budget--;
+  if (!f) { f = { d: new Uint16Array(N * N), p: new Int32Array(N * N) }; if (T.fields.size > 70) T.fields.delete(T.fields.keys().next().value); } else T.fields.delete(c);
+  const { d, p } = f, { pass, blk } = T; d.fill(65535); p.fill(-1); d[c] = 0; let n = 1; BK[0].push(c);
+  for (let q = 0; n > 0; q++) { const b = BK[q & 63]; for (let h = 0; h < b.length; h++) { const a = b[h]; if (d[a] !== q) continue; for (const [dx, dz, w, o] of NB) { const m = a + o; if (m < 0 || m >= N * N) continue; if (!pass[m] || blk[m] && blk[m] !== bid) continue; if (w === 14 && (!pass[a + dx] || !pass[a + dz * N] || blk[a + dx] && blk[a + dx] !== bid || blk[a + dz * N] && blk[a + dz * N] !== bid)) continue; const e = q + w; if (e < d[m]) { d[m] = e; p[m] = a; BK[e & 63].push(m); n++; } } } n -= b.length; b.length = 0; if (q > 60000) break; }
+  for (const b of BK) b.length = 0; f.ver = T.fver; T.fields.set(c, f); return f;
+}
+function clear(x, z, X, Z, bid) { const d = hyp(X - x, Z - z), n = Math.ceil(d / 1.1); for (let i = 1; i <= n; i++) { const c = ci(x + (X - x) * i / n, z + (Z - z) * i / n); if (!T.pass[c] || T.blk[c] && T.blk[c] !== bid) return false; } return true; }
+export function nearFree(x, z) { let c = ci(x, z); if (T.reach[c] && !T.blk[c]) return [x, z]; const X = c % N, Z = c / N | 0; let b = null, bd = 1e9; for (let r = 1; r < 26; r++) { for (let j = -r; j <= r; j++) for (let i = -r; i <= r; i++) { if (Math.max(Math.abs(i), Math.abs(j)) !== r) continue; const a = X + i, e = Z + j; if (a < 0 || e < 0 || a >= N || e >= N) continue; const q = e * N + a; if (T.reach[q] && !T.blk[q]) { const d = hyp(cx(q) - x, cz(q) - z); if (d < bd) { bd = d; b = [cx(q), cz(q)]; } } } if (b) return b; } return [x, z]; }
+function go(u, X, Z, stop, bid = 0, sx = X, sz = Z) { // bewegt eine Einheit; true, wenn angekommen
+  const D = UNIT[u.k], dx = sx - u.x, dz = sz - u.z, d = hyp(dx, dz); if (d <= stop) { u.mv = 0; return true; }
+  let tx = sx, tz = sz;
+  if (!D.fly) {
+    if (u.wp && u.wk === sx * 1000 + sz && G.t < u.wt) { [tx, tz] = u.wp; } else {
+      if (d > 26 || !clear(u.x, u.z, sx, sz, bid)) { const f = field(ci(X, Z), bid); if (!f) { u.mv = 0; return false; } let c = ci(u.x, u.z); if (f.d[c] === 65535) { const q = nearFree(u.x, u.z), k = ci(...q); if (f.d[k] === 65535) { u.mv = 0; u.bad = (u.bad || 0) + 1; return u.bad > 30 ? (u.bad = 0, u.nogo = 1, false) : false; } tx = q[0]; tz = q[1]; if (hyp(tx - u.x, tz - u.z) < .6) { u.x = tx; u.z = tz; } } else { u.bad = 0; let b = c; for (let i = 0; i < 9; i++) { const q = f.p[c]; if (q < 0) break; c = q; if (i && !clear(u.x, u.z, cx(c), cz(c), bid)) break; b = c; } tx = cx(b); tz = cz(b); if (b === ci(X, Z)) { tx = X; tz = Z; } } }
+      u.wp = [tx, tz]; u.wk = sx * 1000 + sz; u.wt = G.t + .35;
+    }
+  }
+  let v = D.v * (u.boost || 1), a = Math.atan2(tx - u.x, tz - u.z), da = a - u.a; da = Math.atan2(Math.sin(da), Math.cos(da)); u.a += clamp(da, -.55, .55); u.sp = Math.min(v, (u.sp || 0) + v * .25); if (Math.abs(da) > 1.2) u.sp *= .5;
+  const s = Math.min(u.sp * DT, Math.max(0, hyp(tx - u.x, tz - u.z)) + .01), e = hyp(tx - u.x, tz - u.z) || 1; u.x += (tx - u.x) / e * s; u.z += (tz - u.z) / e * s; u.mv = 1; if (!u.o) G.stat.dist += s; return false;
+}
+
+/* ---------- Strom ---------- */
+const demand = b => { const D = BLD[b.k]; if (b.done < 1 || !b.on) return 0; if (b.k === 'works') return b.qu.length ? 8 : D.use; if (b.k === 'lab') return b.res ? 7 : D.use; if (b.k === 'drill') { const d = byId_dep(b.dep); return d && d.n > 0 && (b.bin || 0) < 120 ? D.use : 0; } if (b.k === 'port') return b.fuel < 1 && !b.lt ? 9 : 1; if (b.k === 'oxygen') return G.o2 >= 200 && !G.won || G.stock.water < 1 ? .8 : D.use; if (b.k === 'green') return G.food >= 200 && !G.won || G.stock.water < 1 ? 1 : D.use; return D.use || 0; };
+export const byId_dep = i => G.dep.find(d => d.id === i);
+const supply = b => { const D = BLD[b.k]; return b.done < 1 || !b.on ? 0 : (D.gen || 0) + (D.sun || 0) * solarF() + (D.wind || 0) * G.wind; };
+export const linked = (a, b) => hyp(a.x - b.x, a.z - b.z) <= Math.max(BLD[a.k].link, BLD[b.k].link) + .01;
+function regrid() { // zusammenhängende Netze und Kabel
+  const B = G.b.filter(b => !BLD[b.k].foe && b.done >= 1), left = new Set(B); T.comps = []; T.cables = [];
+  for (const s of B) if (left.has(s)) { left.delete(s); const m = [s]; const best = new Map(); const rel = a => { for (const b of left) { if (!linked(a, b)) continue; const d = hyp(a.x - b.x, a.z - b.z), o = best.get(b); if (!o || d < o[0]) best.set(b, [d, a]); } }; rel(s); while (best.size) { let bb = null, bd = 1e9; for (const [b, [d]] of best) if (d < bd) { bd = d; bb = b; } const a = best.get(bb)[1]; best.delete(bb); left.delete(bb); m.push(bb); T.cables.push([a.id, bb.id]); rel(bb); } T.comps.push({ m, main: m.some(b => b.k === 'lander') }); }
+  T.gridv = (T.gridv || 0) + 1; T.regrid = false;
+}
+function power() {
+  if (T.regrid !== false) regrid(); let tg = 0;
+  for (const c of T.comps) { let gen = 0, use = 0, st = 0, cap = 0; for (const b of c.m) { gen += supply(b); use += demand(b) + (b.pull || 0) / DT; b.pull = 0; const k = BLD[b.k].cap; if (k) { cap += k; st += k * (b.ch || 0); } }
+    let f = 1; const net = (gen - use) * DT; if (net >= 0 || st + net >= 0) st = Math.min(cap, st + net); else { f = clamp((gen * DT + st) / (use * DT || 1), 0, 1); st = 0; }
+    for (const b of c.m) { b.f = f; if (BLD[b.k].cap) b.ch = cap ? st / cap : 0; } c.gen = gen; c.use = use; c.st = st; c.cap = cap; c.f = f; if (c.main) { G.pw = { gen: lerp(G.pw ? G.pw.gen : gen, gen, .2), use: lerp(G.pw ? G.pw.use : use, use, .08), st, cap, f }; if (f < .95 && !G.brown && G.t > 20) { G.brown = G.t; say('Batteries empty. Machines slow down until the sun or the wind returns.', null, null, 1); } if (f >= 1 && G.brown && G.t - G.brown > SOL * .8 && st > cap * .2) G.brown = 0; } }
+}
+
+/* ---------- Funk und Rechenleistung ---------- */
+export function sigAt(x, z, fly) { for (const e of T.emit) if (hyp(e.x - x, e.z - z) < e.r * (fly ? 1.5 : 1)) return true; return false; }
+function network() {
+  T.emit = []; let load = 0, cap = G.xcpu || 0; for (const b of G.b) { const D = BLD[b.k]; if (D.foe || b.done < 1) continue; if (D.sig && b.on && b.f > .2) T.emit.push({ x: b.x, z: b.z, r: D.sig, id: b.id }); if (D.cpu) cap += D.cpu * (b.k === 'lander' ? 1 : b.on ? b.f : 0); if (b.on) load += CPU[b.k] || 0; }
+  for (const u of G.u) if (!u.o && !u.off) load += CPU[u.k] || 1; G.cpu = { load, cap }; G.ck = clamp(cap / Math.max(1, load), .3, 1); if (load > cap + .5 && G.t > (G.cpuSaid || 0)) { G.cpuSaid = G.t + SOL * 1.2; say('The ship computer is overloaded. Every robot slows down. Build a data center.', null, null, 1); }
+}
+
+/* ---------- Bauen ---------- */
+export const has = k => G.b.some(b => b.k === k && b.done >= 1), count = k => G.b.filter(b => b.k === k && b.done >= 1).length;
+export const can = c => !c || Object.keys(c).every(r => G.stock[r] >= c[r]);
+export const unlocked = D => !D.req || (D.req[0] === '@' ? has(D.req.slice(1)) : !!G.tech[D.req]);
+const pay = (c, s = 1) => { for (const r in c) G.stock[r] -= c[r] * s; };
+export function placeOK(k, x, z) {
+  const D = BLD[k]; if (x < 12 || z < 12 || x > S - 12 || z > S - 12) return 'Out of range';
+  let dep = null; if (k === 'drill') { dep = G.dep.find(d => d.n > 0 && hyp(d.x - x, d.z - z) < 4.5 && !G.b.some(b => b.dep === d.id)); if (!dep) return 'Needs a free deposit'; x = dep.x; z = dep.z; }
+  if (!T.seen[ci(x, z)]) return 'Unknown ground';
+  let lo = 1e9, hi = -1e9; for (let a = 0; a < 12; a++) { const X = x + Math.cos(a * .524) * D.r, Z = z + Math.sin(a * .524) * D.r, h = hAt(X, Z); lo = Math.min(lo, h); hi = Math.max(hi, h); if (!T.pass[ci(X, Z)]) return 'Too steep'; } if (hi - lo > 1.1 + D.r * .42) return 'Too steep';
+  for (const b of G.b) if (hyp(b.x - x, b.z - z) < BLD[b.k].r + D.r + 1.1) return 'Too close to ' + BLD[b.k].n;
+  if (k !== 'drill') for (const d of G.dep) if (d.n > 0 && hyp(d.x - x, d.z - z) < d.r + D.r + .8) return 'Keep the deposit free';
+  for (const s of G.site) if (!s.got && hyp(s.x - x, s.z - z) < 2.5 + D.r) return 'Something lies here';
+  if (k === 'relay') return sigAt(x, z) ? '' : 'Out of signal range';
+  if (!G.b.some(b => !BLD[b.k].foe && b.k !== 'relay' && hyp(b.x - x, b.z - z) <= Math.max(BLD[b.k].link, D.link))) return 'Out of reach of the grid. Use a light mast.';
+  return '';
+}
+export function place(k, x, z, a = 0) { const D = BLD[k]; if (placeOK(k, x, z) || !can(D.c) || !unlocked(D)) return null; let dep = null; if (k === 'drill') { dep = G.dep.filter(d => d.n > 0).sort((p, q) => hyp(p.x - x, p.z - z) - hyp(q.x - x, q.z - z))[0]; x = dep.x; z = dep.z; } pay(D.c); const b = mk(k, x, z, 0); b.a = a; if (dep) b.dep = dep.id; ev('place', { x, z, r: D.r }); staff(b, D.t > 22 ? 3 : 2); return b; }
+function staff(b, n) { const w = G.u.filter(u => u.k === 'mule' && !u.off && u.e > 22 && !(u.ord && (u.ord.t === 'build' || u.ord.man && u.ord.t !== 'mine'))).sort((p, q) => hyp(p.x - b.x, p.z - b.z) - hyp(q.x - b.x, q.z - b.z)); for (const u of w.slice(0, n)) { if (u.ord && u.ord.t === 'mine') u.job = u.ord; u.ord = { t: 'build', b: b.id }; } }
+export function raze(b) { if (b.k === 'lander') return; const D = BLD[b.k]; for (const r in D.c) G.stock[r] += Math.floor(D.c[r] * (b.done < 1 ? 1 : .5)); for (const q of b.qu || []) for (const r in UNIT[q.k].c) G.stock[r] += UNIT[q.k].c[r]; gone(b, 1); }
+function gone(b, quiet) { G.b.splice(G.b.indexOf(b), 1); T.by.delete(b.id); block(); T.regrid = true; if (!quiet) ev('boom', { x: b.x, z: b.z, r: BLD[b.k].r, foe: BLD[b.k].foe }); }
+export function produce(b, k) { const D = UNIT[k]; if (!can(D.c) || !unlocked(D) || b.qu.length >= 8) return false; pay(D.c); b.qu.push({ k, p: 0 }); return true; }
+export function cancel(b, i) { const q = b.qu[i]; if (!q) return; for (const r in UNIT[q.k].c) G.stock[r] += UNIT[q.k].c[r]; b.qu.splice(i, 1); }
+export function research(b, k) { const D = TECH[k]; if (b.res || G.tech[k] || !can(D.c)) return false; pay(D.c); b.res = { k, p: 0 }; return true; }
+
+function buildings() {
+  let noise = 0; const tools = G.tech.tools ? 1.4 : 1;
+  for (const b of [...G.b]) { const D = BLD[b.k]; if (D.foe) { if (b.hp < hpMax(b)) b.hp = Math.min(hpMax(b), b.hp + .8 * DT); continue; } if (b.done < 1) continue; const f = b.on ? b.f : 0;
+    if (D.noise && b.on) noise += D.noise * (b.k === 'works' && !b.qu.length ? .3 : b.k === 'drill' ? f : 1);
+    if (b.k === 'drill') { const d = byId_dep(b.dep); if (d && d.n > 0 && (b.bin || 0) < 120) { const q = Math.min(d.n, 1.15 * tools * f * DT * (d.k === 'rare' ? .35 : 1)); d.n -= q; if (b.dir) { G.stock[d.k] += q; G.stat.mined += q; } else { b.bin = (b.bin || 0) + q; b.bk = d.k; } if (d.n <= 0) say(DEP[d.k] + ' exhausted', b.x, b.z); } }
+    else if (b.k === 'port') rocket(b, f);
+    else if (b.k === 'works' && b.qu.length) { const q = b.qu[0]; q.p += DT * f / UNIT[q.k].t; if (q.p >= 1) { b.qu.shift(); const a = b.a, x = b.x + Math.sin(a) * (D.r + 1.6), z = b.z + Math.cos(a) * (D.r + 1.6), u = mkU(q.k, ...nearFree(x, z)); u.a = a; G.stat.built++; if (b.rx != null) order([u], b.rx, b.rz); else { const [X, Z] = nearFree(x + Math.sin(a) * 5 + rr(-3, 3), z + Math.cos(a) * 5 + rr(-3, 3)); if (u.k !== 'mule' || !G.opt.auto) u.ord = { t: 'move', x: X, z: Z }; u.hx = X; u.hz = Z; } ev('made', { x: u.x, z: u.z, u: q.k }); } }
+    else if (b.k === 'lab' && b.res) { b.res.p += DT * f / TECH[b.res.k].t; if (b.res.p >= 1) { G.tech[b.res.k] = 1; if (b.res.k === 'cells') for (const u of G.u) if (u.e != null) u.e *= 1.6; say('Research complete: ' + TECH[b.res.k].n, b.x, b.z, 2); b.res = null; } }
+    else if (b.k === 'oxygen' && G.o2 < 200 && G.stock.water > 1) { G.stock.water -= .3 * f * DT; G.o2 += .75 * f * DT; }
+    else if (b.k === 'green' && G.food < 200 && G.stock.water > 1) { G.stock.water -= .2 * f * DT; G.food += .5 * f * DT; }
+    else if (D.dmg) { b.cdn = (b.cdn || 0) - DT * (.25 + .75 * f); if (f > .05 && b.cdn <= 0) { const t = foeNear(b.x, b.z, D.rng, 0); if (t) { b.cdn = D.cd; b.pull = (b.pull || 0) + D.shot; b.ta = Math.atan2(t.x - b.x, t.z - b.z); shoot(b, t, D.dmg * (G.tech.optics ? 1.35 : 1), 3.1); } else b.cdn = .2; } }
+  }
+  G.noise = noise * (G.tech.dampers ? .5 : 1);
+}
+
+/* ---------- Raketenstation ---------- */
+export function launch(b, ret) { if (b.k !== 'port' || b.lt || (b.fuel || 0) < 1 || G.stock.rare < 30) return false; G.stock.rare -= 30; b.lt = G.t; b.ret = ret; b.back = G.t + SOL * .65; b.fuel = 0; ev('launch', { x: b.x, z: b.z }); say('Rocket to Earth launched with 30 rare earths on board', b.x, b.z, 2); return true; }
+function rocket(b, f) {
+  if (!b.lt) { b.fuel ??= 0; if (b.fuel < 1 && G.stock.water > 1) { const q = f * DT / 45; b.fuel = Math.min(1, b.fuel + q); G.stock.water -= q * 50; if (b.fuel >= 1) say('Rocket fueled and ready for launch', b.x, b.z, 2); } return; }
+  if (G.t < b.back) return; b.lt = 0; G.trade = (G.trade || 0) + 1;
+  if (b.ret === 'goods') { G.stock.metal += 400; G.stock.silicon += 350; } else if (b.ret === 'cores') G.xcpu = (G.xcpu || 0) + 10; else for (const k of ['sentinel', 'sentinel', 'rover', 'rover']) { const p = nearFree(b.x + rr(-9, 9), b.z + rr(7, 10)); mkU(k, ...p); }
+  say('Rocket back from Earth: ' + PACK[b.ret][0] + ', ' + PACK[b.ret][1], b.x, b.z, 2); if (G.trade === 3) { G.tech.fusion = 1; say('Earth has sent a fusion core. You can build your own fusion reactor now.', b.x, b.z, 2); }
+}
+
+/* ---------- Kampf ---------- */
+export const seenBy0 = (x, z) => T.vis[ci(x, z)];
+function foeNear(x, z, r, o, pref) { let b = null, bd = r; for (const u of G.u) if (u.o !== o && !u.bur) { const d = hyp(u.x - x, u.z - z) - UNIT[u.k].r; if (d < bd && (o || seenBy0(u.x, u.z)) && !(UNIT[u.k].fly && pref === 'ground')) { bd = d; b = u; } } if (o || pref !== 'units') for (const q of G.b) if (!!BLD[q.k].foe !== !!o) { let d = hyp(q.x - x, q.z - z) - BLD[q.k].r; if (pref === 'bld') d -= 8; else d += 2; if (d < bd && (d <= r) && (o || T.seen[ci(q.x, q.z)])) { bd = d; b = q; } } return b; }
+function shoot(a, t, dmg, h) { ev('laser', { x: a.x, z: a.z, h, X: t.x, Z: t.z, H: UNIT[t.k] ? .9 : 2.4, big: a.k === 'titan', src: a.id, d: a.k === 'turret' }); if (a.k === 'titan') { for (const u of [...G.u]) if (u.o && !u.bur && hyp(u.x - t.x, u.z - t.z) < UNIT.titan.splash) hurt(u, dmg, a); if (BLD[t.k]) hurt(t, dmg * 1.6, a); ev('blast', { x: t.x, z: t.z }); } else hurt(t, dmg, a); }
+function hurt(t, d, by) {
+  if (t.hp <= 0) return; t.hp -= d; t.hit = G.t; const D = UNIT[t.k] || BLD[t.k];
+  if (!D.foe) { if (!G.alarm || G.t - G.alarm.t > 14 || hyp(G.alarm.x - t.x, G.alarm.z - t.z) > 45) { if (!G.alarm || G.t - G.alarm.t > 14) say(UNIT[t.k] ? D.n + ' under attack' : D.n + ' is under attack', t.x, t.z, 1); } G.alarm = { t: G.t, x: t.x, z: t.z }; }
+  else { const h = BLD[t.k] ? t : byId(t.home); if (h) for (const u of G.u) if (u.home === h.id && u.st === 'guard') { u.mad = G.t; if (by) { u.ax = by.x; u.az = by.z; } } }
+  if (t.hp <= 0) { if (UNIT[t.k]) { G.u.splice(G.u.indexOf(t), 1); T.by.delete(t.id); ev('die', { x: t.x, z: t.z, u: t.k, a: t.a }); if (t.o) G.stat.kills++; else { G.stat.lost++; say('Lost a ' + D.n, t.x, t.z, 1); } }
+    else { gone(t); if (D.foe) { const n = t.k === 'hive' ? 120 : 45; G.stock.rare += n; say(D.n + ' destroyed. You recover ' + n + ' rare earths.', t.x, t.z, 2); for (const u of G.u) if (u.home === t.id) { const o = G.b.filter(b => BLD[b.k].foe)[0]; u.home = o ? o.id : 0; } } else { say(D.n + ' destroyed', t.x, t.z, 1); if (t.k === 'lander') { G.lost = G.t; ev('lost', {}); } } } }
+}
+
+/* ---------- Befehle ---------- */
+export const lost0 = u => !sigAt(u.x, u.z, UNIT[u.k].fly);
+export function order(us, x, z, tgt) { us = us.filter(u => !lost0(u)); if (!us.length) return 'nosig'; // tgt: Gebäude, Einheit oder Lagerstätte
+  const n = us.length; if (!n) return ''; let kind = 'move'; [x, z] = us.every(u => UNIT[u.k].fly) ? [x, z] : nearFree(x, z);
+  us.forEach((u, i) => { const D = UNIT[u.k], q = i ? 1.5 * Math.sqrt(i) * (D.r + .75) : 0, a = i * 2.4, X = x + Math.cos(a) * q, Z = z + Math.sin(a) * q; u.nogo = 0; u.job = null;
+    if (tgt && tgt.dep && u.k === 'mule') { u.ord = { t: 'mine', d: tgt.dep.id, man: 1 }; kind = 'mine'; return; }
+    if (tgt && tgt.b && !BLD[tgt.b.k].foe) { const b = tgt.b; if (u.k === 'mule' && (b.done < 1 || b.hp < BLD[b.k].hp - 1)) { u.ord = { t: 'build', b: b.id, man: 1 }; kind = 'build'; return; } if (b.k === 'drill' && b.done >= 1 && D.carry && !b.dir) { u.ord = { t: 'haul', b: b.id, man: 1 }; u.go = 0; kind = 'haul'; return; } if (BLD[b.k].chg && b.done >= 1) { u.ord = { t: 'charge', b: b.id }; kind = 'charge'; return; } }
+    if (u.k === 'lark') { const s = G.spot.find(s => !s.done && hyp(s.x - x, s.z - z) < 7); u.ord = s ? { t: 'scan', x: s.x, z: s.z, man: 1 } : { t: 'scan', x: X, z: Z, man: 1 }; u.sc = 0; u.hx = u.ord.x; u.hz = u.ord.z; kind = 'scan'; return; }
+    const e = tgt && (tgt.u && tgt.u.o ? tgt.u : tgt.b && BLD[tgt.b.k].foe ? tgt.b : null); if (e && D.dmg) { u.ord = { t: 'attack', id: e.id }; kind = 'attack'; return; }
+    u.ord = { t: 'move', x: X, z: Z, gx: x, gz: z, man: 1, am: D.dmg ? 1 : 0 }; u.hx = X; u.hz = Z; }); return kind;
+}
+export function stop(us) { for (const u of us) { u.ord = null; u.job = null; u.hx = u.x; u.hz = u.z; u.idleT = G.t + 20; } }
+function charger(u) { let b = null, bd = 1e9; for (const q of G.b) if (BLD[q.k].chg && q.done >= 1 && q.on) { const d = hyp(q.x - u.x, q.z - u.z) + (q.f < .5 && q.k !== 'lander' ? 60 : 0); if (d < bd) { bd = d; b = q; } } return [b, bd]; }
+function dropFor(u) { let b = null, bd = 1e9; for (const q of G.b) if (BLD[q.k].drop && q.done >= 1) { const d = hyp(q.x - u.x, q.z - u.z); if (d < bd) { bd = d; b = q; } } return b; }
+function autoJob(u) { // Autopilot: reparieren, bauen, sonst den knappsten Rohstoff holen
+  let s = null, sd = 1e9; for (const b of G.b) if (!BLD[b.k].foe && (b.done < 1 || b.hp < BLD[b.k].hp * .96 && G.t - (b.hit || -99) > 5)) { const n = G.u.filter(w => w.ord && w.ord.t === 'build' && w.ord.b === b.id).length; if (n > 2) continue; const d = hyp(b.x - u.x, b.z - u.z) + n * 25; if (d < sd) { sd = d; s = b; } } if (s) { u.ord = { t: 'build', b: s.id }; return; }
+  if (!G.u.some(w => w.k === 'rover' && !w.off) && autoHaul(u)) return;
+  const W = { metal: 1.25, silicon: 1, water: .6, rare: .5 }; let best = null, bv = 1e9;
+  for (const d of G.dep) { if (d.n <= 0 || !T.seen[ci(d.x, d.z)] || G.t < (d.bad || 0)) continue; let dd = 1e9; for (const b of G.b) if (BLD[b.k].drop && b.done >= 1) dd = Math.min(dd, hyp(b.x - d.x, b.z - d.z)); if (dd > 64) continue; const rig = G.b.some(b => b.dep === d.id); if (rig) continue; const n = G.u.filter(w => w.ord && w.ord.t === 'mine' && w.ord.d === d.id).length, all = G.u.filter(w => { const o = w.ord && w.ord.t === 'mine' ? w.ord : w.job; return o && o.t === 'mine' && (byId_dep(o.d) || {}).k === d.k; }).length; const v = (G.stock[d.k] + 40 + all * 70) / W[d.k] + dd * 2.2 + n * 14; if (v < bv) { bv = v; best = d; } }
+  if (best) u.ord = { t: 'mine', d: best.id };
+}
+
+/* ---------- Roboter ---------- */
+function robots() {
+  for (const u of [...G.u]) { if (u.o || u.hp <= 0) continue; const D = UNIT[u.k], M = eMax(u); u.px = u.x; u.pz = u.z; u.mv = 0; u.wk1 = 0; u.zap = 0; u.cdn = Math.max(0, (u.cdn || 0) - DT * (.4 + .6 * (G.ck || 1))); u.boost = .35 + .65 * (G.ck || 1);
+    if ((G.t * HZ + u.id | 0) % 7 === 0) { const l = lost0(u) ? 1 : 0; if (l && !u.ns) u.nsT = G.t; u.ns = l; }
+    if (u.off) { u.e += DT * (.35 + 1.1 * solarF()); if (u.e > M * .16) { u.off = 0; ev('wake', { x: u.x, z: u.z }); } else continue; }
+    if (D.aura && u.e > 60) for (const w of G.u) if (!w.o && w !== u && !UNIT[w.k].aura && w.e < eMax(w) * .92 && hyp(w.x - u.x, w.z - u.z) < D.aura) { const q = Math.min(6 * DT, eMax(w) - w.e); w.e += q; u.e -= q * .8; if (w.hp < UNIT[w.k].hp) w.hp = Math.min(UNIT[w.k].hp, w.hp + 2 * DT); if (w.off && w.e > 15) w.off = 0; w.zap = u.id; }
+    let o = u.ord;
+    if (u.e < M * .24 && !(o && o.t === 'charge') && !(o && o.man && o.t === 'move' && u.e > M * .1)) { const [b, d] = charger(u); if (b && (u.e < M * .24)) { if (o && ['mine', 'build', 'scan', 'explore', 'deliver', 'haul'].includes(o.t)) u.job = o; u.ord = o = { t: 'charge', b: b.id, auto: 1 }; if (u.e < d * (.5 / D.v) && !u.warn) u.warn = 1; } }
+    if (u.ns && !u.ord && G.t - u.nsT > 2) { let b = null, bd = 1e9; for (const e of T.emit) { const d = hyp(e.x - u.x, e.z - u.z) - e.r; if (d < bd) { bd = d; b = e; } } if (b) { const d = hyp(b.x - u.x, b.z - u.z), k = Math.max(0, d - b.r * .8) / d, p = nearFree(u.x + (b.x - u.x) * k, u.z + (b.z - u.z) * k); u.ord = o = { t: 'move', x: p[0], z: p[1], back: 1 }; u.hx = p[0]; u.hz = p[1]; if (!G.nsSaid) { G.nsSaid = 1; say(D.n + ' has lost the signal and is coming back. Relays extend the range.', u.x, u.z, 1); } } }
+    let drain = .06;
+    if (o) {
+      if (o.t === 'move') { const en = o.am ? foeNear(u.x, u.z, D.rng, 0) : null; if (en) { fire(u, D, en); } else if (go(u, o.gx ?? o.x, o.gz ?? o.z, .6, 0, o.x, o.z) || u.nogo || near(u, o)) { u.ord = null; u.nogo = 0; u.idleT = G.t + 25; } }
+      else if (o.t === 'attack') { const t = byId(o.id); if (!t || t.hp <= 0) { u.ord = null; u.hx = u.x; u.hz = u.z; } else { const R = D.rng + (UNIT[t.k] || BLD[t.k]).r - .6; if (hyp(t.x - u.x, t.z - u.z) < R && !t.bur) fire(u, D, t); else go(u, t.x, t.z, R - .8, BLD[t.k] ? t.id : 0); } }
+      else if (o.t === 'charge') { const b = byId(o.b); if (!b || b.done < 1) u.ord = null; else if (go(u, b.x, b.z, BLD[b.k].r + 2.4, b.id)) { const f = b.k === 'lander' ? Math.max(.3, b.f) : b.f, q = Math.min(M - u.e, 9 * f * DT * (D.aura ? 3 : 1)); u.e += q; b.pull = (b.pull || 0) + q * .7; u.zap = b.id; if (u.hp < D.hp) u.hp = Math.min(D.hp, u.hp + 3 * DT); if (u.e >= M * .99) { u.ord = u.job || null; u.job = null; u.warn = 0; if (!u.ord && D.dmg) u.ord = { t: 'move', x: u.hx, z: u.hz, am: 1 }; } } }
+      else if (o.t === 'mine') mine(u, D, o);
+      else if (o.t === 'haul') haul(u, D, o);
+      else if (o.t === 'scan') scan(u, o);
+      else if (o.t === 'explore') explore(u, o);
+      else if (o.t === 'deliver') { const b = labFor(u); if (b && go(u, b.x, b.z, BLD[b.k].r + .6)) { u.smp = 0; G.stock.samples++; ev('sample', { x: u.x, z: u.z }); say('Rock sample delivered', u.x, u.z); u.ord = u.job; u.job = null; } }
+      else if (o.t === 'build') { const b = byId(o.b); if (!b || b.done >= 1 && b.hp >= BLD[b.k].hp - .5) { u.ord = u.job && u.job.t === 'mine' ? u.job : null; u.job = null; } else if (go(u, b.x, b.z, BLD[b.k].r + 1.9, b.id) || u.nogo) { u.nogo = 0; u.a = Math.atan2(b.x - u.x, b.z - u.z); u.wk1 = 2; const m = BLD[b.k].hp; if (b.done < 1) { const s = DT / BLD[b.k].t * .4 * (G.ck || 1); b.done = Math.min(1, b.done + s); b.hp = Math.min(m, b.hp + m * s * .85); if (b.done >= 1) { b.hp = Math.max(b.hp, m * .9); T.regrid = true; block(); ev('done', { x: b.x, z: b.z, b: b.k, r: BLD[b.k].r }); if (b.k === 'dish') say('Link to Earth established. Supply pods are available again.', b.x, b.z, 2); if (b.k === 'works') say('Machine works online. You can build robots now.', b.x, b.z, 2); } } else b.hp = Math.min(m, b.hp + 9 * DT); } }
+    } else if (u.k === 'mule') { if (G.opt.auto && G.t > (u.idleT || 0) && G.t % 1 < .11) autoJob(u); }
+    else if (u.k === 'rover') { if (u.load > 0) u.ord = { t: 'haul', b: 0 }; else if (G.opt.auto && G.t > (u.idleT || 0) && G.t % 1 < .11) autoHaul(u); }
+    else if (u.k === 'lark') { if (G.opt.survey && G.t > (u.idleT || 0) && G.t % 1 < .11) { const s = spotFor(u); if (s) { u.ord = { t: 'scan', x: s.x, z: s.z }; u.sc = 0; } } }
+    else if (D.dmg) { const e = foeNear(u.x, u.z, D.rng, 0); if (e) fire(u, D, e); else { const al = G.alarm; if (G.opt.guard && al && G.t - al.t < 6 && hyp(al.x - u.hx, al.z - u.hz) < 85 && hyp(al.x - u.x, al.z - u.z) > 5) go(u, al.x, al.z, 5); else if (hyp(u.x - u.hx, u.z - u.hz) > 3) go(u, u.hx, u.hz, 1.5); } }
+    drain = u.mv ? .5 : u.wk1 ? .55 : .06; if (D.fly) drain = u.mv ? .75 : .3; if (D.aura) drain *= 1.6; if (storming() > .5) drain *= 1.3; if (!(o && u.zap === o.b)) u.e -= drain * DT;
+    if (u.e <= 0) { u.e = 0; u.off = 1; u.mv = 0; if (o && o.t !== 'charge') u.job = o.t === 'mine' || o.t === 'build' ? o : null; const [b] = charger(u); u.ord = b ? { t: 'charge', b: b.id } : null; say(D.n + ' ran out of power. The sun will wake it.', u.x, u.z, 1); }
+    for (const s of G.site) if (!s.got && hyp(s.x - u.x, s.z - u.z) < 5) { s.got = 1; const q = SITES[s.i]; for (const r in q[2]) G.stock[r] += q[2][r]; say(q[0] + ': ' + Object.entries(q[2]).map(([r, n]) => '+' + n + ' ' + RN[r]).join(', '), s.x, s.z, 2); T.msg.at(-1).long = q[1]; ev('found', { x: s.x, z: s.z }); }
+  }
+}
+export const RN = { metal: 'metal', silicon: 'silicon', water: 'water', rare: 'rare earths', samples: 'samples' };
+export const siteInfo = i => SITES[i];
+/* ---------- Marsrover: Behälter leeren und heimfahren ---------- */
+function haul(u, D, o) {
+  const b = byId(o.b), bin = b && b.bin || 0; if (u.load > 0 && (u.load >= D.carry - .1 || bin < .5 && (u.w = (u.w || 0) + DT) > 5 || !b || u.go)) { u.go = 1; const q = dropFor(u); if (q && go(u, q.x, q.z, BLD[q.k].r + 2.2, q.id)) { G.stock[u.lk] += u.load; G.stat.mined += u.load; u.load = 0; u.go = 0; u.w = 0; ev('drop', { x: u.x, z: u.z }); if (!o.man) u.ord = null; } return; }
+  if (!b || b.dir || b.done < 1) { u.ord = null; return; } if (u.load && u.lk !== b.bk) { u.go = 1; return; } if (!u.load && bin < 4 && !o.man) { u.ord = null; return; }
+  if (go(u, b.x, b.z, BLD[b.k].r + 2.4, b.id)) { u.wk1 = 4; const q = Math.min(bin, D.carry - (u.load || 0), 12 * DT); b.bin = bin - q; u.load = (u.load || 0) + q; u.lk = b.bk; if (q > .01) u.w = 0; } else if (u.nogo) { u.nogo = 0; u.ord = null; }
+}
+function autoHaul(u) { let s = null, bv = 0; for (const b of G.b) { if (b.k !== 'drill' || !b.bin || b.dir) continue; const taken = G.u.reduce((n, w) => n + (w !== u && w.ord && w.ord.t === 'haul' && w.ord.b === b.id && !w.go ? UNIT[w.k].carry : 0), 0), v = b.bin - taken - hyp(b.x - u.x, b.z - u.z) * .18; if (b.bin - taken > (u.k === 'rover' ? 14 : 45) && v > bv) { bv = v; s = b; } } if (s) u.ord = { t: 'haul', b: s.id }; return !!s; }
+
+/* ---------- Drohnen: abtasten, Probe nehmen, heimbringen ---------- */
+const GEO = ['Olivine basalt', 'Hematite spherules', 'Layered clay', 'Sulfate veins', 'Fused impact glass', 'Magnetite sand', 'Ancient river gravel', 'Manganese crust'];
+const labFor = u => G.b.filter(b => b.done >= 1 && (b.k === 'lab' || b.k === 'lander')).sort((a, b) => hyp(a.x - u.x, a.z - u.z) - hyp(b.x - u.x, b.z - u.z))[0];
+const spotFor = u => { let s = null, bd = 130; for (const p of G.spot) { if (p.done || !T.seen[ci(p.x, p.z)] || !sigAt(p.x, p.z, 1) || G.t < (p.bad || 0) || G.u.some(w => w !== u && w.ord && w.ord.t === 'scan' && w.ord.x === p.x)) continue; const d = hyp(p.x - u.x, p.z - u.z); if (d < bd && !G.b.some(b => BLD[b.k].foe && b.sp && hyp(b.x - p.x, b.z - p.z) < 26)) { bd = d; s = p; } } return s; };
+export const SCAN = 4.6, DRILL = 3;
+function scan(u, o) { // u.sc: Sekunden an der Stelle; erst Abtasten, dann Landen und Bohren
+  if (!go(u, o.x, o.z, .5)) { u.sc = 0; return; } u.sc = (u.sc || 0) + DT; u.wk1 = 3; const s = G.spot.find(s => !s.done && hyp(s.x - o.x, s.z - o.z) < 9);
+  if (u.sc < SCAN) { if (u.sc <= DT * 1.5) { G.stat.scans++; ev('scan', { x: o.x, z: o.z }); } return; }
+  if (!o.res) { o.res = 1; if (!s) { say('Scan: basalt and dust, nothing of value', u.x, u.z); u.ord = null; u.sc = 0; u.idleT = G.t + 6; return; } }
+  if (s && u.sc < SCAN + DRILL) return;
+  if (s) { s.done = 1; u.smp = 1; u.sc = 0; let t = GEO[(s.i + G.seed) % GEO.length]; if (s.dep) { const n = s.dep === 'rare' ? 420 : 2600; G.dep.push({ id: G.id++, k: s.dep, x: s.x, z: s.z, n, n0: n, r: 2.4, sp: 1, met: G.t }); t += ' above a hidden deposit: ' + RN[s.dep]; } say('Sample taken: ' + t, s.x, s.z, 2); ev('found', { x: s.x, z: s.z }); if (u.smp) { u.ord = { t: 'deliver' }; u.job = null; } } else u.ord = null;
+}
+function explore(u, o) { // Rand des Unbekannten anfliegen
+  if (o.x == null || go(u, o.x, o.z, 5)) { let b = null, bd = 1e9; const L = G.b[0]; for (let i = 0; i < 260; i++) { const x = rr(14, S - 14), z = rr(14, S - 14); if (T.seen[ci(x, z)] || !sigAt(x, z, 1) || G.b.some(q => BLD[q.k].foe && q.sp && hyp(q.x - x, q.z - z) < 30)) continue; const d = hyp(x - u.x, z - u.z) + hyp(x - L.x, z - L.z) * .55; if (d < bd) { bd = d; b = [x, z]; } } if (!b) { u.ord = null; u.hx = u.x; u.hz = u.z; if (G.t > (G.chS || 0)) { G.chS = G.t + 90; say('Everything in signal range is charted. A signal relay opens up new ground.', u.x, u.z, 2); } return; } o.x = b[0]; o.z = b[1]; }
+}
+export function sendExplore(us) { for (const u of us) { u.ord = { t: 'explore' }; u.job = null; } }
+const near = (u, o) => { if (hyp(o.x - u.x, o.z - u.z) > 5) { u.nr = 0; return false; } u.nr = (u.nr || 0) + 1; return u.nr > 25; };
+function fire(u, D, t) { u.ta = Math.atan2(t.x - u.x, t.z - u.z); if (u.cdn > 0) return; u.cdn = D.cd; u.e = Math.max(0, u.e - D.shot); u.sh = G.t; shoot(u, t, D.dmg * (G.tech.optics ? 1.35 : 1), u.k === 'titan' ? 4 : 2); }
+function mine(u, D, o) {
+  if ((u.load || 0) >= D.carry || u.load && !(byId_dep(o.d) || {}).n) { const b = dropFor(u); if (!b) return; if (go(u, b.x, b.z, BLD[b.k].r + 2, b.id)) { G.stock[u.lk] += u.load; G.stat.mined += u.load; u.load = 0; ev('drop', { x: u.x, z: u.z, r: u.lk }); if (!byId_dep(o.d)?.n || G.b.some(q => q.dep === o.d)) u.ord = null; else if (!o.man && G.opt.auto && rnd() < .25) u.ord = null; } return; }
+  const d = byId_dep(o.d); if (!d || d.n <= 0 || u.nogo) { if (u.nogo && d) d.bad = G.t + 60; u.nogo = 0; u.ord = null; return; } if (u.load && u.lk !== d.k) u.load = 0;
+  if (go(u, d.x, d.z, d.r + 1.5)) { u.a = Math.atan2(d.x - u.x, d.z - u.z); u.wk1 = 1; const q = Math.min(d.n, (d.k === 'rare' ? .5 : 1.05) * (G.tech.tools ? 1.4 : 1) * DT * (G.ck || 1)); d.n -= q; u.load = (u.load || 0) + q; u.lk = d.k; }
+}
+
+/* ---------- Die Kessh ---------- */
+function kessh() {
+  const D = DIFF[G.diff], K = G.k, night = clamp(dark(), 0, 1);
+  for (const u of [...G.u]) { if (!u.o || u.hp <= 0) continue; const U = UNIT[u.k]; u.px = u.x; u.pz = u.z; u.mv = 0; u.cdn = Math.max(0, (u.cdn || 0) - DT); const lit = T.lit[ci(u.x, u.z)] * clamp(-sunEl() * 5 + .3, 0, 1); u.boost = (1 + .22 * night) * (1 - .38 * lit); const pw = (1 + .15 * night) * (1 - .3 * lit); u.lit = lit > .25 ? 1 : 0;
+    const scan = (G.t * HZ + u.id | 0) % 4 === 0; if (scan) { const r = u.st === 'raid' ? 20 : u.st === 'guard' ? 17 : 0; const t = r && !(u.st === 'raid' && u.bur && G.t < u.dig) ? foeNear(u.x, u.z, r, 1, u.k === 'brute' ? 'bld' : u.k === 'slinger' ? '' : 'ground') : null; u.tg = t ? t.id : 0; if (t && u.bur) { u.bur = 0; u.up = G.t; ev('burst', { x: u.x, z: u.z }); } }
+    const t = u.tg && byId(u.tg);
+    if (t && t.hp > 0) { const R = U.rng + (UNIT[t.k] || BLD[t.k]).r + (U.rng < 4 ? .5 : -.6); if (hyp(t.x - u.x, t.z - u.z) <= R) { u.a = Math.atan2(t.x - u.x, t.z - u.z); if (u.cdn <= 0 && G.t - (u.up || -9) > .8) { u.cdn = U.cd; u.sh = G.t; const dm = U.dmg * pw * (u.k === 'brute' && BLD[t.k] ? 1.4 : 1) * (BLD[t.k] && u.k === 'skitter' ? .8 : 1); if (u.k === 'slinger') ev('shard', { x: u.x, z: u.z, X: t.x, Z: t.z }); hurt(t, dm, u); } } else go(u, t.x, t.z, R - .3, BLD[t.k] ? t.id : 0); if (u.st === 'guard') { const h = byId(u.home); if (h && hyp(h.x - u.x, h.z - u.z) > 48) u.tg = 0; } continue; }
+    if (u.st === 'guard') { if (u.mad && G.t - u.mad < 9 && u.ax != null) go(u, u.ax, u.az, 2); else if (hyp(u.hx - u.x, u.hz - u.z) > 2) go(u, u.hx, u.hz, 1); else if (rnd() < .006) { const h = byId(u.home); if (h) { const a = rr(0, 6.28), d = BLD[h.k].r + rr(2, 10), p = nearFree(h.x + Math.cos(a) * d, h.z + Math.sin(a) * d); u.hx = p[0]; u.hz = p[1]; } } }
+    else if (u.st === 'scout') { const b = u.rep ? null : G.b.find(q => !BLD[q.k].foe && hyp(q.x - u.x, q.z - u.z) < 19); if (b) { u.rep = 1; say('A Kessh scout has seen the colony. Stop it before it gets home.', u.x, u.z, 1); } if (u.rep) { const h = byId(u.home) || G.b.find(q => BLD[q.k].foe); if (!h) { u.st = 'raid'; continue; } if (go(u, h.x, h.z, BLD[h.k].r + 3, h.id)) { u.st = 'guard'; u.hx = u.x; u.hz = u.z; if (!K.found) { K.found = G.t; say('The Kessh know where you are. Expect them after nightfall.', null, null, 1); } } } else if (go(u, u.gx, u.gz, 6) || u.nogo) { u.nogo = 0; const L = G.b[0], a = rr(0, 6.28), r = rr(6, 40), p = nearFree(clamp(L.x + Math.cos(a) * r, 16, S - 16), clamp(L.z + Math.sin(a) * r, 16, S - 16)); u.gx = p[0]; u.gz = p[1]; } }
+    else if (u.st === 'raid') { if (u.bur) u.boost *= 1.15; let q = byId(u.goal); if (!q) { q = G.b.filter(b => !BLD[b.k].foe).sort((a, b) => hyp(a.x - u.x, a.z - u.z) - hyp(b.x - u.x, b.z - u.z))[0]; if (!q) continue; u.goal = q.id; } go(u, q.x, q.z, BLD[q.k].r + 1, q.id); if (u.bur && rnd() < .3) ev('trail', { x: u.x, z: u.z }); }
+  }
+  if ((G.t * HZ | 0) % HZ) return; // ab hier einmal je Sekunde
+  const HV = G.b.filter(b => BLD[b.k].foe); if (!HV.length) { if (!K.gone) { K.gone = 1; say('The last nest has fallen. The valley is silent.', null, null, 2); } return; }
+  for (const h of HV) { h.brood = Math.min(h.k === 'hive' ? 26 : 9, h.brood + (h.k === 'hive' ? .09 : .035) * (G.diff === 'hard' ? 1.4 : 1)); const w = Math.round((h.k === 'hive' ? 11 : 5) * D.guard), n = G.u.filter(u => u.home === h.id && u.st === 'guard').length; if (n < w && h.brood > 3 && rnd() < .05) { guard(h, rnd() < .3 ? 'slinger' : 'skitter'); h.brood--; } }
+  if (!D.raid) return; K.hear += G.noise * (1 + (storming() ? -.6 : 0));
+  if (!K.found && K.hear > D.hear && G.t > K.scoutT) { K.scoutT = G.t + SOL * .9; const h = HV[0], L = G.b[0], u = guard(h, 'skitter'); u.st = 'scout'; const p = nearFree(clamp(L.x + rr(-34, 34), 16, S - 16), clamp(L.z + rr(-34, 34), 16, S - 16)); u.gx = p[0]; u.gz = p[1]; if (!K.said) { K.said = 1; say('Something answers your drills from deep below. You are being listened to.', null, null, 1); } }
+  const nd = Math.floor(G.t / SOL + .1 - DAYF - .02); if (nd > K.nd) { K.nd = nd; if (K.found || G.call) raid(HV, G.call && !G.call.big ? 2 : 1); }
+  if (G.call && !G.call.big && G.t > G.call.t0 + 25) { G.call.big = 1; raid(HV, 1.5); say('The beacon has woken the valley. They are coming in force.', null, null, 1); }
+}
+function raid(HV, mul) { const D = DIFF[G.diff], K = G.k, n = Math.round((D.raid + D.grow * Math.min(K.raid, 9)) * mul); K.raid++; const T0 = G.b.filter(b => !BLD[b.k].foe); let left = Math.min(n, 44), sent = 0; const hs = [...HV].sort((a, b) => (b.k === 'hive') - (a.k === 'hive')); for (const h of hs) { const m = Math.min(left, Math.max(2, Math.ceil(n / hs.length * (h.k === 'hive' ? 1.6 : .8))), Math.floor(h.brood) + 1); if (m <= 0) continue; h.brood -= m; left -= m; T0.sort((a, b) => hyp(a.x - h.x, a.z - h.z) - hyp(b.x - h.x, b.z - h.z)); const goal = T0[Math.min(T0.length - 1, rnd() * 3 | 0)]; for (let i = 0; i < m; i++) { const k = K.raid > 2 && i % 7 === 4 ? 'brute' : i % 3 === 2 ? 'slinger' : 'skitter', u = guard(h, k); u.st = 'raid'; u.home = 0; u.bur = 1; u.dig = G.t + 4; u.goal = goal.id; sent++; } } if (sent) { K.last = G.t; say(sent > 8 ? 'The ground is shaking. Many Kessh are on the move.' : 'Tremors in the ground. A Kessh party is on the move.', null, null, 1); } }
+
+/* ---------- Abstand halten ---------- */
+function apart() {
+  const M = T.hash; M.clear(); for (const u of G.u) { if (u.bur) continue; const k = (u.x / 5 | 0) * 1000 + (u.z / 5 | 0); let a = M.get(k); if (!a) M.set(k, a = []); a.push(u); }
+  for (const u of G.u) { if (u.bur) continue; const D = UNIT[u.k], X = u.x / 5 | 0, Z = u.z / 5 | 0; for (let i = -1; i < 2; i++) for (let j = -1; j < 2; j++) { const a = M.get((X + i) * 1000 + Z + j); if (a) for (const w of a) { if (w.id <= u.id || !!UNIT[w.k].fly !== !!D.fly) continue; const dx = w.x - u.x, dz = w.z - u.z, d = hyp(dx, dz), R = D.r + UNIT[w.k].r; if (d < R) { const p = (R - d) * .28, nx = d > .01 ? dx / d : Math.cos(u.id), nz = d > .01 ? dz / d : Math.sin(u.id), wu = UNIT[w.k].r / R * 2, ww = D.r / R * 2; push(u, -nx * p * wu, -nz * p * wu); push(w, nx * p * ww, nz * p * ww); } } } if (!D.fly) { const id = T.blk[ci(u.x, u.z)], b = id && byId(id); if (b) { const dx = u.x - b.x, dz = u.z - b.z, d = hyp(dx, dz) || 1, R = BLD[b.k].r + .6; if (d < R) { u.x += dx / d * Math.min(.4, R - d); u.z += dz / d * Math.min(.4, R - d); } } } }
+}
+const push = (u, x, z) => { if (UNIT[u.k].fly || T.pass[ci(u.x + x, u.z + z)]) { u.x += x; u.z += z; } };
+
+/* ---------- Sicht ---------- */
+export function vision() {
+  const V = T.vis; V.fill(0); const nf = 1 - .3 * clamp(-sunEl() * 4, 0, 1) - .3 * storming(); const mark = (x, z, r) => { const R = r / C, X = x / C, Z = z / C, a = Math.max(0, Math.floor(Z - R)), b = Math.min(N - 1, Math.ceil(Z + R)); for (let j = a; j <= b; j++) { const w = R * R - (j + .5 - Z) ** 2; if (w <= 0) continue; const s = Math.sqrt(w), i0 = Math.max(0, Math.ceil(X - s - .5)), i1 = Math.min(N - 1, Math.floor(X + s - .5)); for (let i = i0; i <= i1; i++) { V[j * N + i] = 1; T.seen[j * N + i] = 1; } } };
+  for (const u of G.u) if (!u.o) mark(u.x, u.z, UNIT[u.k].vis * (u.off ? .4 : nf)); for (const b of G.b) if (BLD[b.k].vis) mark(b.x, b.z, b.done < 1 ? 7 : Math.max(BLD[b.k].vis * nf, (BLD[b.k].light || 0) * .9)); T.visv = (T.visv || 0) + 1;
+  if (!G.met && G.u.some(u => u.o && !u.bur && V[ci(u.x, u.z)])) { G.met = G.t; const u = G.u.find(u => u.o && !u.bur && V[ci(u.x, u.z)]); say('Contact. You are not alone on Mars.', u.x, u.z, 1); T.msg.at(-1).long = 'The Kessh live here. They need no power and no air from you, and they love the dark.'; }
+  for (const b of G.b) if (BLD[b.k].foe && !b.sp && V[ci(b.x, b.z)]) { b.sp = 1; say(BLD[b.k].n + ' discovered', b.x, b.z, 1); }
+  for (const d of G.dep) if (!d.sp && T.seen[ci(d.x, d.z)]) { d.sp = 1; if (G.t > 5) say(DEP[d.k] + ' discovered', d.x, d.z, 0); }
+}
+
+/* ---------- Mission ---------- */
+export const NEED = { o2: 120, food: 100, water: 200, cap: 900 };
+export function goals() { const cap = G.b.reduce((s, b) => s + (b.done >= 1 && BLD[b.k].cap || 0), 0); return [
+  { k: 'dish', n: 'Link to Earth', v: count('dish'), m: 1 }, { k: 'data', n: 'Data center', v: count('data'), m: 1 }, { k: 'pad', n: 'Landing pad', v: count('pad'), m: 1 }, { k: 'dome', n: 'Habitat domes', v: count('dome'), m: 2 }, { k: 'oxygen', n: 'Oxygen reserve', v: G.o2, m: NEED.o2 }, { k: 'green', n: 'Food reserve', v: G.food, m: NEED.food }, { k: 'water', n: 'Water reserve', v: G.stock.water, m: NEED.water }, { k: 'battery', n: 'Power storage', v: cap, m: NEED.cap }]; }
+export const ready = () => { const g = goals(); return g.reduce((s, x) => s + Math.min(1, x.v / x.m), 0) / g.length; };
+export function callCrew() { if (G.call || G.won || ready() < 1) return false; G.call = { t0: G.t, t: G.t + SOL }; say('Crew ship on its way. Arrival in one sol. Hold the landing pad.', null, null, 2); return true; }
+export function callPod() { if (!has('dish') || G.pod || G.t < G.podT) return false; const d = G.b.find(b => b.k === 'dish'), a = rr(0, 6.28); let p = null; for (let i = 0; i < 40 && !p; i++) { const x = d.x + Math.cos(a + i) * (9 + i * .4), z = d.z + Math.sin(a + i) * (9 + i * .4); if (free(x, z, 2.5) && !G.b.some(b => hyp(b.x - x, b.z - z) < BLD[b.k].r + 3)) p = [x, z]; } p ||= nearFree(d.x + 10, d.z); G.pod = { x: p[0], z: p[1], t: G.t + 12 }; G.podT = G.t + SOL * 1.5; ev('pod', { x: p[0], z: p[1] }); say('Supply pod entering the atmosphere', p[0], p[1], 2); return true; }
+function mission() {
+  if (G.pod && G.t >= G.pod.t) { G.stock.metal += 160; G.stock.silicon += 160; G.stock.rare += 25; G.pod = null; say('Supply pod down: +160 metal, +160 silicon, +25 rare earths', null, null, 2); }
+  if (G.call && !G.won && G.t >= G.call.t) { const p = G.b.find(b => b.k === 'pad' && b.done >= 1); if (!p) { if (!G.call.wait) { G.call.wait = 1; say('The crew ship is circling. It needs a landing pad.', null, null, 1); } } else if (!G.call.land) { G.call.land = G.t; G.call.p = p.id; ev('crew', { x: p.x, z: p.z }); say('Crew ship on final approach', p.x, p.z, 2); } else if (G.t - G.call.land > 17) { G.won = G.t; ev('won', {}); } }
+  if (G.t > G.nstorm - 35 && !G.storm) { const l = rr(55, 95); G.storm = { a: G.nstorm, b: G.nstorm + l }; say('Dust storm in 35 seconds. Solar will fail, wind will rise.', null, null, 1); }
+  if (G.storm && G.t > G.storm.b) { G.storm = null; G.nstorm = G.t + SOL * rr(1.1, 2.1); say('The storm is over', null, null, 0); }
+  if (G.t > G.meteor) { G.meteor = G.t + SOL * rr(1.6, 2.6); const L = G.b[0]; for (let i = 0; i < 60; i++) { const a = rr(0, 6.28), d = rr(34, 75), x = L.x + Math.cos(a) * d, z = L.z + Math.sin(a) * d; if (x > 20 && z > 20 && x < S - 20 && z < S - 20 && free(x, z, 3.4) && !G.b.some(b => hyp(b.x - x, b.z - z) < 14) && !G.dep.some(b => hyp(b.x - x, b.z - z) < 9)) { G.dep.push({ id: G.id++, k: 'rare', x, z, n: 110, n0: 110, r: 2.2, sp: 1, met: G.t }); ev('meteor', { x, z }); T.impact = [x, z, G.t + 2.6]; say('Meteorite impact. Rare earths in the crater.', x, z, 2); break; } } }
+  const g = Math.max(.12, .62 + .42 * vnoise(G.t / 37, 1.5, G.seed & 255) + .16 * vnoise(G.t / 9, 4.5, G.seed & 255)); G.wind = lerp(G.wind, g * (1 + 1.5 * storming()), .03);
+}
+
+/* ---------- Nächster Schritt ---------- */
+export function next() {
+  const c = count, site = k => G.b.some(b => b.k === k), m = G.u.filter(u => u.k === 'mule').length;
+  if (G.won) { if (!G.tech.rocketry) return { txt: 'Next chapter: research rocketry in the lab', sel: 'lab' }; if (!site('port')) return { txt: 'Build the rocket base', b: 'port' }; if ((G.trade || 0) < 3) return { txt: 'Exchange with Earth: ' + (G.trade || 0) + ' of 3 flights', sel: 'port' }; if (!site('fusion')) return { txt: 'Build your own fusion reactor', b: 'fusion' }; return null; } if (G.call) return { txt: 'Hold the landing pad until the crew is down' };
+  if (!site('solar') && !site('wind')) return { txt: 'Build a solar array', b: 'solar' }; if (!site('works')) return { txt: 'Build the machine works', b: 'works' }; if (!has('works')) return { txt: 'Your Mules are building the machine works' };
+  if (m < 7) return { txt: 'Produce more Mules', sel: 'works' }; if (G.cpu && G.cpu.load > G.cpu.cap - 1 && !G.b.some(b => b.k === 'data' && b.done < 1)) return { txt: 'More computing power: build a data center', b: 'data' }; if (!site('battery')) return { txt: 'Build a battery bank for the night', b: 'battery' }; if (!site('drill')) return { txt: 'Put a drill rig on a deposit', b: 'drill' }; if (G.b.some(b => b.k === 'drill' && b.bin > 60) && G.u.filter(u => u.k === 'rover').length < 3) return { txt: 'Bins are full: build another Rover', sel: 'works' }; if (G.b.filter(b => ['solar', 'wind', 'reactor'].includes(b.k)).length < 4) return { txt: 'More power: solar for the day, wind for the night', b: 'wind' };
+  if (!site('turret') && G.diff !== 'peaceful') return { txt: 'Protect the colony with a turret', b: 'turret' }; if (!site('lab')) return { txt: 'Build the robotics lab', b: 'lab' };
+  if (!G.dep.some(d => d.sp && d.k === 'water')) return { txt: 'Explore: the colony needs ice' }; if (!site('dish')) return G.stock.rare < 15 ? { txt: G.dep.some(d => d.sp && d.k === 'rare') ? 'Bring in rare earths for the antenna' : 'Explore: the antenna needs rare earths' } : { txt: 'Build the Earth antenna', b: 'dish' };
+  const g = goals().find(x => x.v < x.m); if (g) { if (g.k === 'water') return { txt: 'Fill the water reserve (' + Math.floor(g.v) + ' of ' + g.m + ')' }; if ((g.k === 'oxygen' || g.k === 'green') && has(g.k)) return { txt: (g.k === 'green' ? 'Food' : 'Oxygen') + ' is building up (' + Math.floor(g.v) + ' of ' + g.m + ')' }; return { txt: 'Crew readiness: ' + BLD[g.k].n, b: g.k }; } return { txt: 'Everything is ready. Call the crew.', call: 1 };
+}
+
+/* ---------- Ein Schritt ---------- */
+export function step() {
+  G.t += DT; T.budget = 4; mission(); power(); if ((G.t * HZ | 0) % 5 === 0) network(); buildings(); robots(); kessh(); apart(); if ((G.t * HZ | 0) % 3 === 0) vision();
+}
+
+/* ---------- Bühne für das Hauptmenü ---------- */
+export function demo() {
+  newGame('peaceful', 20261); const L = G.b[0]; G.o2 = G.food = 150; T.seen.fill(1); G.t = SOL * .492; G.nstorm = 1e9; G.meteor = 1e9; G.wind = .7; for (const r in G.stock) G.stock[r] = 9999; for (const k in TECH) G.tech[k] = 1; const W = [['dome', 13, 9], ['green', -13, 7], ['works', 3, 17], ['port', 27, 1], ['solar', -11, -7], ['solar', -18, -4], ['solar', -12, -14], ['solar', -20, -12], ['wind', 14, -13], ['wind', 22, -16], ['wind', -25, 4], ['data', 24, 14], ['dish', -7, 21], ['relay', 17, 24], ['mast', 9, -6], ['mast', -20, 14], ['battery', 5, -14], ['lab', -20, 22], ['oxygen', 33, 13], ['turret', 0, 30], ['dome', 15, 33], ['pad', -4, 40]];
+  for (const [k, x, z] of W) { let p = null; for (let i = 0; i < 160 && !p; i++) { const r = Math.sqrt(i) * .9, X = L.x + x + Math.cos(i * 2.4) * r, Z = L.z + z + Math.sin(i * 2.4) * r; if (free(X, Z, BLD[k].r * .8) && !G.b.some(b => hyp(b.x - X, b.z - Z) < BLD[b.k].r + BLD[k].r + 1) && !G.dep.some(d => hyp(d.x - X, d.z - Z) < BLD[k].r + 3)) p = [X, Z]; } if (p) { const b = mk(k, ...p, 1); b.f = 1; if (k === 'works') for (let i = 0; i < 6; i++) b.qu.push({ k: 'mule', p: -99 }); if (k === 'port') b.fuel = 1; } }
+  for (const [k, n] of [['mule', 4], ['rover', 2], ['sentinel', 4], ['lark', 2]]) for (let i = 0; i < n; i++) { const p = nearFree(L.x + rr(-20, 20), L.z + rr(6, 34)); mkU(k, ...p); } G.pw = { gen: 1, use: 1, st: 1, cap: 1, f: 1 }; network(); for (let i = 0; i < 30; i++) step(); return L;
+}
