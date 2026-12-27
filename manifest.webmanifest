@@ -1,0 +1,35 @@
+{
+  "name": "Sol Zero",
+  "short_name": "Sol Zero",
+  "lang": "en",
+  "description": "Real-time strategy on Mars: land with a handful of robots and build a base before the first people arrive.",
+  "start_url": "./",
+  "scope": "./",
+  "display": "fullscreen",
+  "display_override": [
+    "fullscreen",
+    "standalone"
+  ],
+  "background_color": "#1a0f0c",
+  "theme_color": "#1a0f0c",
+  "icons": [
+    {
+      "src": "icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ]
+}

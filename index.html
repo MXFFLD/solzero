@@ -6,8 +6,10 @@
 <meta name="claude:search" content="A 3D real-time strategy and base-building game set on Mars. The player lands with six humanoid robots, two cargo rovers and a scanning drone, builds power, drill rigs, a machine factory, data centers and signal relays, makes return fuel from ice and Martian air, rings the base with a shield wall, holds off the native Kessh and giant sandworms and grows from an outpost to a free city under domes in six levels. Real climate, blue sunsets, dust storms.">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
 <meta name="theme-color" content="#1a0f0c">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Michroma&display=swap">
+<meta name="description" content="A 3D real-time strategy game set on Mars, in the browser: land with a handful of robots, build a base before the first people arrive, and hold it against storms, natives and sandworms.">
+<link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="icon-192.png"><link rel="apple-touch-icon" href="icon-180.png"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Sol Zero"><meta name="apple-mobile-web-app-status-bar-style" content="black">
 <style>
+@font-face{font-family:Michroma;src:url(michroma.woff2) format("woff2");font-display:swap}
 :root{color-scheme:dark;--mat:rgba(24,17,17,.93);--card:#33272599;--fill:rgba(255,226,208,.13);--ink:#fff6ef;--sub:#d3bcae;--sep:rgba(255,220,200,.15);--or:#ff7a30;--cy:#74dcff;--red:#ff6552;--green:#5fd68a;--shadow:0 8px 28px rgba(10,2,0,.45)}
 *{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
 html,body{height:100%;margin:0;overflow:hidden;background:#1a0f0c;color:var(--ink);font:400 15px/1.35 -apple-system,BlinkMacSystemFont,"SF Pro Text","Helvetica Neue",Inter,Roboto,Arial,sans-serif;-webkit-font-smoothing:antialiased;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;overscroll-behavior:none}
@@ -76,5 +78,6 @@ h1{font:400 clamp(38px,6vw,60px)/1.05 Michroma,"Eurostile Extended","Helvetica N
   <details><summary>Controls</summary><p><b>Phone:</b> tap to select, tap the ground to send. Drag moves the map, two fingers zoom and turn it. Hold until the ring is full, then drag a frame around a group. Double-tap a robot selects all of its kind.</p><p><b>Mac:</b> left click selects, dragging selects a group, right click sends. Wheel zooms, right drag or WASD moves the map, Q and E turn it. B builds, F picks all guards, H goes home, Space pauses.</p></details></div></div></div>
 <div id="cap" hidden></div><div id="end" hidden></div><div id="load">Preparing the landing site</div>
 <script type="module" src="game.js"></script>
+<script>if (/\.github\.io$|^localhost$/.test(location.hostname) && 'serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});</script>
 </body>
 </html>
