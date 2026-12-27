@@ -6,6 +6,8 @@
 
 **Play:** https://mxffld.github.io/solzero/
 
+**Made for Mac and iPhone.** Big strategy games rarely come to either, so this one is designed for both from the start: touch controls with a selection frame on the phone, mouse and keyboard on the Mac, nothing to download. It runs in any other modern browser too.
+
 ![A walled colony with the landing ship, the big dome and the Academy](screenshot.jpg)
 
 - Start with six humanoids, two cargo rovers and a scanning drone that finds deposits hidden under the sand
@@ -13,7 +15,7 @@
 - Queue robots and plan buildings before the material is there; it counts once it reaches the storage yard
 - Make the fuel for the flight home from ice and Martian air, and bring the first crew safely to the dome
 - Ring the base with a shield wall against wind, cold and the native Kessh. Beware of the sandworms
-- Grow through six levels from an outpost to a free city, from peaceful to hard, on Mac, PC, tablet and phone
+- Grow through six levels from an outpost to a free city, from peaceful to hard
 
 **Early version (0.1):** the game is playable from start to finish, but balance and phone performance are still being tuned.
 
