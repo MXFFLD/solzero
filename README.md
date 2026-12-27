@@ -18,7 +18,7 @@
 - Ring the base with a shield wall against wind, cold and the native Kessh. Beware of the sandworms
 - Grow through six levels from an outpost to a free city, from peaceful to hard
 
-**Early version (0.2):** the game is playable from start to finish, but balance and phone performance are still being tuned.
+**Early version (0.3):** the game is playable from start to finish, but balance and phone performance are still being tuned.
 
 **Install it as an app:** on a Mac, open the page in Safari and choose File > Add to Dock. On an iPhone, tap Share > Add to Home Screen. After the first visit it also runs offline.
 
