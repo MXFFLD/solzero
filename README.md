@@ -10,6 +10,8 @@
 
 ![A walled colony with the landing ship, the big dome and the Academy](screenshot.jpg)
 
+![Creepers around their spire at night, with glowing threads in the ground](screenshot2.jpg)
+
 - Start with six humanoids, two cargo rovers and a survey drone. It scouts the whole map by itself; beyond radio range you only see its finds once it is back
 - Send a Volt to a distant deposit: it unfolds its solar wings, brings radio and power for a drill rig, and big Haulers carry the ore home
 - Keep the lights on: solar arrays, wind turbines that come alive in dust storms, fission and, much later, fusion
@@ -17,10 +19,13 @@
 - Rovers feed the steel works and factories and carry the goods to the storage yard; hoses bring air, water and food straight to the domes
 - Make the fuel for the flight home from ice and Martian air, and bring the first crew safely to the dome
 - Lead by hand or by autopilot: a robot you send somewhere stays under your command, all others find work by themselves
-- Ring the base with a shield wall against wind, cold and the native Kessh. Later, Talon jet drones chase off raids within seconds. Beware of the sandworms
+- Build on living ground. The louder, warmer and bigger your colony, the more it draws the creepers: armoured burrowers that grind down cables, vehicles and solar arrays, then dig in again
+- Storms and marsquakes wake the sandworms. Learn their hunting grounds, or stay behind a closed wall
+- Threads in the regolith grow toward your warmth. First they unsettle foundations and clog hoses; later you can tame them into living foundations that heal buildings and collect minerals
+- Defend with walls, turrets, walkers and Talon jet drones
 - Grow through six levels from an outpost to a free city, from peaceful to hard
 
-**Early version (0.4):** the game is playable from start to finish, but balance and phone performance are still being tuned.
+**Early version (0.5):** the game is playable from start to finish, but balance and phone performance are still being tuned.
 
 **Install it as an app:** on a Mac, open the page in Safari and choose File > Add to Dock. On an iPhone, tap Share > Add to Home Screen. After the first visit it also runs offline.
 
