@@ -12,6 +12,8 @@
 
 ![A brood ground at night, with creepers, clutches and glowing threads in the ground](screenshot2.jpg)
 
+![The habitat dome, a whole town under glass](screenshot3.jpg)
+
 - Start with six humanoids, two cargo rovers and a survey drone. It scouts the whole map by itself; beyond radio range you only see its finds once it is back
 - Send a Volt to a distant deposit: it unfolds its solar wings, brings radio and power for a drill rig, and big Haulers carry the ore home
 - Keep the lights on: solar arrays, wind turbines that come alive in dust storms, fission and, much later, fusion
@@ -24,10 +26,11 @@
 - Storms and marsquakes wake the sandworms. Learn their hunting grounds, or stay behind a closed wall
 - Threads in the regolith grow toward your warmth. First they unsettle foundations and clog hoses; later you can tame them into living foundations that heal buildings and collect minerals
 - Defend with walls, turrets, walkers and Talons, combat drones with eight rotors and a heavy laser that can guard any robot, building or place
+- Launch your own satellites from the Rocket base: radio across the whole map, weather a sol ahead, and a radar eye that reveals everything and warns of worms and raids
 - A Stork flies two Humanoids to a distant site within seconds
 - Grow through six levels from an outpost to a free city, from peaceful to hard
 
-**Early version (0.7):** the game is playable from start to finish, but balance and phone performance are still being tuned.
+**Early version (0.8):** the game is playable from start to finish, but balance and phone performance are still being tuned.
 
 **Install it as an app:** on a Mac, open the page in Safari and choose File > Add to Dock. On an iPhone, tap Share > Add to Home Screen. After the first visit it also runs offline.
 
