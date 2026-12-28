@@ -23,10 +23,11 @@
 - Their brood grounds are sunken fields of funnels and clutches, quiet by day and awake after dark. Collapse them by force, or starve them by driving back the web they live on
 - Storms and marsquakes wake the sandworms. Learn their hunting grounds, or stay behind a closed wall
 - Threads in the regolith grow toward your warmth. First they unsettle foundations and clog hoses; later you can tame them into living foundations that heal buildings and collect minerals
-- Defend with walls, turrets, walkers and Talon jet drones
+- Defend with walls, turrets, walkers and Talons, combat drones with eight rotors and a heavy laser that can guard any robot, building or place
+- A Stork flies two Humanoids to a distant site within seconds
 - Grow through six levels from an outpost to a free city, from peaceful to hard
 
-**Early version (0.6):** the game is playable from start to finish, but balance and phone performance are still being tuned.
+**Early version (0.7):** the game is playable from start to finish, but balance and phone performance are still being tuned.
 
 **Install it as an app:** on a Mac, open the page in Safari and choose File > Add to Dock. On an iPhone, tap Share > Add to Home Screen. After the first visit it also runs offline.
 
