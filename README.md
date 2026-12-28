@@ -10,7 +10,7 @@
 
 ![A walled colony with the landing ship, the big dome and the Academy](screenshot.jpg)
 
-![Creepers around their spire at night, with glowing threads in the ground](screenshot2.jpg)
+![A brood ground at night, with creepers, clutches and glowing threads in the ground](screenshot2.jpg)
 
 - Start with six humanoids, two cargo rovers and a survey drone. It scouts the whole map by itself; beyond radio range you only see its finds once it is back
 - Send a Volt to a distant deposit: it unfolds its solar wings, brings radio and power for a drill rig, and big Haulers carry the ore home
@@ -20,12 +20,13 @@
 - Make the fuel for the flight home from ice and Martian air, and bring the first crew safely to the dome
 - Lead by hand or by autopilot: a robot you send somewhere stays under your command, all others find work by themselves
 - Build on living ground. The louder, warmer and bigger your colony, the more it draws the creepers: armoured burrowers that grind down cables, vehicles and solar arrays, then dig in again
+- Their brood grounds are sunken fields of funnels and clutches, quiet by day and awake after dark. Collapse them by force, or starve them by driving back the web they live on
 - Storms and marsquakes wake the sandworms. Learn their hunting grounds, or stay behind a closed wall
 - Threads in the regolith grow toward your warmth. First they unsettle foundations and clog hoses; later you can tame them into living foundations that heal buildings and collect minerals
 - Defend with walls, turrets, walkers and Talon jet drones
 - Grow through six levels from an outpost to a free city, from peaceful to hard
 
-**Early version (0.5):** the game is playable from start to finish, but balance and phone performance are still being tuned.
+**Early version (0.6):** the game is playable from start to finish, but balance and phone performance are still being tuned.
 
 **Install it as an app:** on a Mac, open the page in Safari and choose File > Add to Dock. On an iPhone, tap Share > Add to Home Screen. After the first visit it also runs offline.
 
