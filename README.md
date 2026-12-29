@@ -22,6 +22,7 @@
 - Queue robots and plan buildings before the material is there; it counts once it reaches the storage yard
 - Rovers feed the steel works and factories and carry the goods to the storage yard; hoses bring air, water and food straight to the domes
 - Make the fuel for the flight home from ice and Martian air, and bring the first crew safely to the dome
+- Take the wheel: steer any vehicle or drone yourself with W A S D while the camera follows
 - Lead by hand or by autopilot: a robot you send somewhere stays under your command, all others find work by themselves
 - Build on living ground. The louder, warmer and bigger your colony, the more it draws the creepers: armoured burrowers that grind down cables, vehicles and solar arrays, then dig in again
 - Their brood grounds are sunken fields of funnels and clutches, quiet by day and awake after dark. Collapse them by force, or starve them by driving back the web they live on
