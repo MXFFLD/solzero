@@ -47,7 +47,7 @@
 - First a stronghold, then a spaceport, and only then the first people
 - Grow through nine levels from an outpost to a free city and a new, green Mars, from peaceful to hard
 
-**Early version (0.13.2):** the game is playable from start to finish, but balance and phone performance are still being tuned.
+**Early version (0.13.3):** the game is playable from start to finish, but balance and phone performance are still being tuned.
 
 **Install it as an app:** on a Mac, open the page in Safari and choose File > Add to Dock. On an iPhone, tap Share > Add to Home Screen. After the first visit it also runs offline.
 
