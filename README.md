@@ -25,7 +25,7 @@
 - Rovers feed the steel works and factories and carry the goods to the storage yard; hoses bring air, water and food straight to the domes
 - Make the fuel for the flight home from ice and Martian air, and bring the first crew safely to the dome
 - Take the wheel: steer any vehicle or drone yourself with W A S D while the camera follows
-- Lead by hand or by autopilot: a robot you send somewhere stays under your command, all others find work by themselves
+- Lead by hand or by autopilot: a robot you send somewhere does only what you tell it, until you switch its autopilot on again. All others find work by themselves
 - Build on living ground. The louder, warmer and bigger your colony, the more it draws the creepers: armoured burrowers that grind down cables, vehicles and solar arrays, then dig in again
 - Their brood grounds are sunken fields of funnels and clutches, quiet by day and awake after dark. Collapse them by force, or starve them by driving back the web they live on
 - Storms and marsquakes wake the sandworms. Learn their hunting grounds, or stay behind a closed wall
@@ -34,7 +34,7 @@
 - Launch your own satellites, one after the other from a queue: radio across the whole map, weather a sol ahead, a radar eye, a mirror that turns night into day, a miner in the asteroid belt, and a lance that burns brood grounds from orbit
 - Zoom all the way out and see your colony from space, with layers for radio, heat, the web, sandworms and sunlight, and dust storms rolling in
 - Solar flares short out machines and wear down satellites, until a magnetic shield between Mars and the Sun turns them into a green light in the sky
-- A Stork flies two Humanoids to a distant site within seconds. Every Stork and every Talon has a landing pad of its own, where it charges and returns after each mission
+- A Stork flies two Humanoids to a distant site within seconds. Every Stork and every Talon has a landing pad of its own to charge on. Sent out, they stay where you want them until you call them back
 - Rare earths lie only in a great crater far from the landing site. Load a Volt and two Humanoids into a Condor, let a Talon escort it, set them down, build the drill rigs, then switch the Condor to material transport: the robots load it, it flies home and comes back
 - First a stronghold, then a spaceport, and only then the first people
 - Grow through eight levels from an outpost to a free city, from peaceful to hard
