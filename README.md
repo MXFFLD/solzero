@@ -36,7 +36,7 @@
 - Launch your own satellites, one after the other from a queue: radio across the whole map, weather a sol ahead, a radar eye, a mirror that turns night into day, a miner in the asteroid belt, and a lance that burns brood grounds from orbit
 - Mars is cold. Heavy industry gives off heat: build close to it or lay heat pipes, and whole districts save power. Drill into hot fissures for geothermal energy, and brace for cold waves
 - Terraform in four researched stages: greenhouse gas, melted poles, open water, first plants. The sky turns blue, lakes fill the lowlands, it rains, and the ground turns green
-- Found Warmlands, reserves far out where creepers live in peace around a buried hearth. They turn dead dust into living soil, which your plants need. You could wipe them out, but it would be a poorer planet
+- Found Warmlands, reserves far out where creepers live in peace around a buried hearth. They are not evil, they are cold and hungry. Fed with metal, they turn dead dust into living soil, which your plants need. You could wipe them out, but it would be a poorer planet
 - Zoom all the way out and see your colony from space, with layers for radio, heat, the web, sandworms and sunlight, and dust storms rolling in
 - Solar flares short out machines and wear down satellites, until a magnetic shield between Mars and the Sun turns them into a green light in the sky
 - A Stork flies two Humanoids to a distant site within seconds. Every Stork and every Talon has a landing pad of its own to charge on. Sent out, they stay where you want them until you call them back
@@ -46,7 +46,7 @@
 - First a stronghold, then a spaceport, and only then the first people
 - Grow through nine levels from an outpost to a free city and a new, green Mars, from peaceful to hard
 
-**Early version (0.12):** the game is playable from start to finish, but balance and phone performance are still being tuned.
+**Early version (0.12.1):** the game is playable from start to finish, but balance and phone performance are still being tuned.
 
 **Install it as an app:** on a Mac, open the page in Safari and choose File > Add to Dock. On an iPhone, tap Share > Add to Home Screen. After the first visit it also runs offline.
 
