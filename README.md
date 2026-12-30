@@ -42,12 +42,12 @@
 - A Stork flies two Humanoids to a distant site within seconds. Every Stork and every Talon has a landing pad of its own to charge on. Sent out, they stay where you want them until you call them back
 - Rare earths lie only in a great crater far from the landing site. Load a Volt and two Humanoids into a Condor, let a Talon escort it, set them down, build the drill rigs, then switch the Condor to material transport: the robots load it, it flies home and comes back
 - Deep in the great brood ground lives the Queen. Three Talons keep your base safe, and only Titans crack the nests, but with a Warmland you never have to
-- Between wide, calm chords the colony's house band strikes up: two original cantina swing tunes with improvised solos, generated live in the browser. They fall silent when creepers attack
+- A soundtrack album of eight original tunes, from cantina swing and tango to a space-opera march, generated live in the browser. The band falls silent when creepers attack
 - Save your game to a file and carry on later, on another device too
 - First a stronghold, then a spaceport, and only then the first people
 - Grow through nine levels from an outpost to a free city and a new, green Mars, from peaceful to hard
 
-**Early version (0.12.3):** the game is playable from start to finish, but balance and phone performance are still being tuned.
+**Early version (0.13):** the game is playable from start to finish, but balance and phone performance are still being tuned.
 
 **Install it as an app:** on a Mac, open the page in Safari and choose File > Add to Dock. On an iPhone, tap Share > Add to Home Screen. After the first visit it also runs offline.
 
