@@ -12,7 +12,7 @@
 
 ![A brood ground at night, with creepers, clutches and glowing threads in the ground](screenshot2.jpg)
 
-![A Warmland: creepers living in peace around a buried hearth](screenshot3.jpg)
+![A Warmland: creepers living in peace around a buried hearth](screenshot6.jpg)
 
 ![The habitat dome, a whole town under glass](screenshot3.jpg)
 
