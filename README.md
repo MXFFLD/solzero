@@ -12,6 +12,8 @@
 
 ![A brood ground at night, with creepers, clutches and glowing threads in the ground](screenshot2.jpg)
 
+![A Warmland: creepers living in peace around a buried hearth](screenshot3.jpg)
+
 ![The habitat dome, a whole town under glass](screenshot3.jpg)
 
 ![An outpost in the great crater, the only source of rare earths](screenshot4.jpg)
@@ -27,21 +29,24 @@
 - Take the wheel: steer any vehicle or drone yourself with W A S D while the camera follows
 - Lead by hand or by autopilot: a robot you send somewhere does only what you tell it, until you switch its autopilot on again. All others find work by themselves
 - Build on living ground. The louder, warmer and bigger your colony, the more it draws the creepers: armoured burrowers that grind down cables, vehicles and solar arrays, then dig in again
-- Their brood grounds are sunken fields of funnels and clutches, quiet by day and awake after dark. Collapse them by force, or starve them by driving back the web they live on
+- Their brood grounds are sunken fields of funnels and clutches, quiet by day and awake after dark. Hold them off at first. Later you learn what they really want
 - Storms and marsquakes wake the sandworms. Learn their hunting grounds, or stay behind a closed wall
-- Threads in the regolith grow toward your warmth. First they unsettle foundations and clog hoses; later you can tame them into living foundations that heal buildings and collect minerals
+- Threads in the regolith grow toward your warmth. First they unsettle foundations and clog hoses; later you can tame them into living foundations that heal buildings, collect minerals and feed the first plants
 - Defend with walls, turrets, walkers and Talons, combat drones with eight rotors and a heavy laser that can guard any robot, building or place
 - Launch your own satellites, one after the other from a queue: radio across the whole map, weather a sol ahead, a radar eye, a mirror that turns night into day, a miner in the asteroid belt, and a lance that burns brood grounds from orbit
+- Mars is cold. Heavy industry gives off heat: build close to it or lay heat pipes, and whole districts save power. Drill into hot fissures for geothermal energy, and brace for cold waves
+- Terraform in four researched stages: greenhouse gas, melted poles, open water, first plants. The sky turns blue, lakes fill the lowlands, it rains, and the ground turns green
+- Found Warmlands, reserves far out where creepers live in peace around a buried hearth. They turn dead dust into living soil, which your plants need. You could wipe them out, but it would be a poorer planet
 - Zoom all the way out and see your colony from space, with layers for radio, heat, the web, sandworms and sunlight, and dust storms rolling in
 - Solar flares short out machines and wear down satellites, until a magnetic shield between Mars and the Sun turns them into a green light in the sky
 - A Stork flies two Humanoids to a distant site within seconds. Every Stork and every Talon has a landing pad of its own to charge on. Sent out, they stay where you want them until you call them back
 - Rare earths lie only in a great crater far from the landing site. Load a Volt and two Humanoids into a Condor, let a Talon escort it, set them down, build the drill rigs, then switch the Condor to material transport: the robots load it, it flies home and comes back
-- Deep in the great brood ground lives the Queen. Three Talons keep your base safe, but only Titans crack the nests.
-- Save your game to a file and carry on later, on another device too.
+- Deep in the great brood ground lives the Queen. Three Talons keep your base safe, and only Titans crack the nests, but with a Warmland you never have to
+- Save your game to a file and carry on later, on another device too
 - First a stronghold, then a spaceport, and only then the first people
-- Grow through eight levels from an outpost to a free city, from peaceful to hard
+- Grow through nine levels from an outpost to a free city and a new, green Mars, from peaceful to hard
 
-**Early version (0.11):** the game is playable from start to finish, but balance and phone performance are still being tuned.
+**Early version (0.12):** the game is playable from start to finish, but balance and phone performance are still being tuned.
 
 **Install it as an app:** on a Mac, open the page in Safari and choose File > Add to Dock. On an iPhone, tap Share > Add to Home Screen. After the first visit it also runs offline.
 
